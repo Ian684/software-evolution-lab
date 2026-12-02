@@ -867,7 +867,7 @@ class ReportAndCommandLineClosureTests(unittest.TestCase):
             stderr = process.stderr.read().decode("utf-8") if process.stderr else ""
             if process.stderr:
                 process.stderr.close()
-            self.assertEqual(returncode, 0)
+            self.assertEqual(returncode, 0, f"child stderr: {stderr!r}")
             self.assertNotIn("Traceback", stderr)
 
     def test_report_size_boundary_rejects_instead_of_truncating(self):
