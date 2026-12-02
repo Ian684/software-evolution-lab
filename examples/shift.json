@@ -1,0 +1,25 @@
+{
+  "elite": 3,
+  "generations": 12,
+  "max_vm_steps": 5000000,
+  "phases": [
+    {
+      "environment": "steady",
+      "generations": 4,
+      "priority": "flow"
+    },
+    {
+      "environment": "burst",
+      "generations": 4,
+      "priority": "cost"
+    },
+    {
+      "environment": "urgent",
+      "generations": 4,
+      "priority": "tardiness"
+    }
+  ],
+  "population": 16,
+  "schema_version": 1,
+  "seed": 684
+}

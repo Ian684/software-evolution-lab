@@ -1,0 +1,658 @@
+[
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 1
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 1
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 7
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 20
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 22
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 5486590524630300860
+      }
+    ],
+    "label": "init",
+    "seed": 0
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 1
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 9
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 1
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 53
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 6412824555201127190
+      }
+    ],
+    "label": "evolve",
+    "seed": 0
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 1
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 3
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 36
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 70
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 6942238936344808653
+      }
+    ],
+    "label": "random",
+    "seed": 0
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 1
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 1
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 1
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 16
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 66
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 3721326633169032338
+      }
+    ],
+    "label": "fixture",
+    "seed": 0
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 1
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 5
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 39
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 79
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 8613759022365961129
+      }
+    ],
+    "label": "init",
+    "seed": 1
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 3
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 12
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 26
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 1907960384944887047
+      }
+    ],
+    "label": "evolve",
+    "seed": 1
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 2
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 20
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 81
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 7141181606663356786
+      }
+    ],
+    "label": "random",
+    "seed": 1
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 3
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 13
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 36
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 2769416672563368480
+      }
+    ],
+    "label": "fixture",
+    "seed": 1
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 1
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 0
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 31
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 27
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 2082774840947865348
+      }
+    ],
+    "label": "init",
+    "seed": 684
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 1
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 1
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 7
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 30
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 23
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 8377918148092935902
+      }
+    ],
+    "label": "evolve",
+    "seed": 684
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 0
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 3
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 19
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 88
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 399583922394056179
+      }
+    ],
+    "label": "random",
+    "seed": 684
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 9
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 28
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 83
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 5897424417690823835
+      }
+    ],
+    "label": "fixture",
+    "seed": 684
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 1
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 1
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 2
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 4
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 88
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 3879658587472463307
+      }
+    ],
+    "label": "init",
+    "seed": 9007199254740991
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 9
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 24
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 40
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 30477782795436449
+      }
+    ],
+    "label": "evolve",
+    "seed": 9007199254740991
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 0
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 0
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 17
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 70
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 4552171001695240056
+      }
+    ],
+    "label": "random",
+    "seed": 9007199254740991
+  },
+  {
+    "draws": [
+      {
+        "counter": 1,
+        "n": 1,
+        "value": 0
+      },
+      {
+        "counter": 2,
+        "n": 2,
+        "value": 0
+      },
+      {
+        "counter": 3,
+        "n": 3,
+        "value": 2
+      },
+      {
+        "counter": 4,
+        "n": 11,
+        "value": 4
+      },
+      {
+        "counter": 5,
+        "n": 41,
+        "value": 36
+      },
+      {
+        "counter": 6,
+        "n": 100,
+        "value": 1
+      },
+      {
+        "counter": 7,
+        "n": 9223372036854775808,
+        "value": 886678103017726647
+      }
+    ],
+    "label": "fixture",
+    "seed": 9007199254740991
+  }
+]

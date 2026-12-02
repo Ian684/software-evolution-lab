@@ -1,0 +1,61 @@
+{
+  "id": "steady-train-1",
+  "jobs": [
+    {
+      "due": 25,
+      "duration": 10,
+      "id": "j00",
+      "release": 0,
+      "weight": 5
+    },
+    {
+      "due": 40,
+      "duration": 3,
+      "id": "j01",
+      "release": 5,
+      "weight": 4
+    },
+    {
+      "due": 37,
+      "duration": 1,
+      "id": "j02",
+      "release": 6,
+      "weight": 5
+    },
+    {
+      "due": 47,
+      "duration": 1,
+      "id": "j03",
+      "release": 11,
+      "weight": 6
+    },
+    {
+      "due": 47,
+      "duration": 3,
+      "id": "j04",
+      "release": 12,
+      "weight": 2
+    },
+    {
+      "due": 50,
+      "duration": 11,
+      "id": "j05",
+      "release": 15,
+      "weight": 6
+    },
+    {
+      "due": 61,
+      "duration": 11,
+      "id": "j06",
+      "release": 20,
+      "weight": 6
+    },
+    {
+      "due": 62,
+      "duration": 4,
+      "id": "j07",
+      "release": 22,
+      "weight": 8
+    }
+  ]
+}
