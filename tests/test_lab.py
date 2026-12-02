@@ -7,7 +7,9 @@ import tempfile
 import unittest
 from fractions import Fraction
 from pathlib import Path
+from unittest import mock
 
+import software_evolution_lab.core as core
 from software_evolution_lab import (
     LabError, baseline, canonical_digest, dispatch, evolve, execute, experiment,
     export_policy, pareto_fronts, species_signature, validate_config,
@@ -426,17 +428,26 @@ class GeneratedIndependentVerificationTests(unittest.TestCase):
         self.assertEqual(vm_cases + dispatch_cases + pareto_cases + rng_cases +
                          export_cases + evolution_cases, 600)
 
-    def test_100_source_comparisons_use_actual_generated_code(self):
+    def test_200_source_comparisons_use_actual_generated_code(self):
         rng = random.Random(684102)
-        for case in range(100):
-            op = ("add", "sub", "mul", "min", "max", "div", "lt")[case % 7]
-            genome = [["const", 0, rng.randint(-1000, 1000)],
-                      ["const", 1, rng.randint(-1000, 1000)],
-                      [op, 0, 0, 1]]
+        operations = ("const", "mov", "neg", "abs", "add", "sub", "mul",
+                      "min", "max", "div", "lt")
+        for case in range(200):
+            genome = []
+            for index in range(rng.randint(1, 24)):
+                op = operations[(case + index + rng.randrange(len(operations)))
+                                % len(operations)]
+                destination = rng.randrange(12)
+                if op == "const":
+                    genome.append([op, destination, rng.randint(-1000, 1000)])
+                else:
+                    count = 1 if op in ("mov", "neg", "abs") else 2
+                    genome.append([op, destination] +
+                                  [rng.randrange(12) for _ in range(count)])
             namespace = {}
             exec(compile(export_policy(genome), f"<export-{case}>", "exec"), namespace)
-            features = [rng.randint(-1_000_000, 1_000_000) for _ in range(8)]
-            self.assertEqual(namespace["score"](features), execute(genome, features)[0])
+            features = [rng.randint(-1_000_001, 1_000_001) for _ in range(8)]
+            self.assertEqual(namespace["score"](features), oracle_vm(genome, features)[0])
 
 
 class EvolutionAndPresentationTests(unittest.TestCase):
@@ -468,6 +479,17 @@ class EvolutionAndPresentationTests(unittest.TestCase):
         report = experiment(self.dataset, self.config, [11])
         self.assertEqual(len(report["runs"]), 3)
         self.assertEqual(len(report["paired"]), 3)
+        for field in ("train_genome_workload_evaluations", "train_decisions",
+                      "train_candidate_evaluations", "train_candidate_evaluation_bound",
+                      "validation_genome_workload_evaluations", "validation_decisions",
+                      "validation_candidate_evaluations",
+                      "validation_candidate_evaluation_bound",
+                      "held_out_genome_workload_evaluations", "held_out_decisions",
+                      "held_out_candidate_evaluations",
+                      "held_out_candidate_evaluation_bound", "train_vm_steps",
+                      "probe_vm_calls", "probe_vm_steps", "validation_vm_steps",
+                      "held_out_vm_steps"):
+            self.assertEqual(report[field], sum(run[field] for run in report["runs"]))
         self.assertTrue(render(report, "csv").startswith("seed,arm,generation"))
         studio = render_studio(report)
         self.assertIn("application/json", studio)
@@ -481,8 +503,10 @@ class EvolutionAndPresentationTests(unittest.TestCase):
         self.assertNotIn("</script><script>document.body", safe_studio)
         self.assertIn("\\u003c/script\\u003e", safe_studio)
         for run in report["runs"]:
-            self.assertEqual(run["train_candidate_evaluations"],
-                             report["runs"][0]["train_candidate_evaluations"])
+            self.assertEqual(run["train_genome_workload_evaluations"],
+                             report["runs"][0]["train_genome_workload_evaluations"])
+            self.assertLessEqual(run["train_candidate_evaluations"],
+                                 run["train_candidate_evaluation_bound"])
             self.assertEqual(run["total_vm_steps"],
                              run["train_vm_steps"] + run["probe_vm_steps"] +
                              run["validation_vm_steps"] + run["held_out_vm_steps"])
@@ -660,6 +684,310 @@ class EvolutionAndPresentationTests(unittest.TestCase):
         config = dict(self.config, max_vm_steps=1)
         with self.assertRaisesRegex(LabError, "preflight"):
             evolve(self.dataset, config)
+
+    def test_instrumented_vm_accounting_across_arms_phases_and_duplicate_genomes(self):
+        population_size = self.config["population"]
+        duplicate_genome = [["const", 0, 7] for _ in range(24)]
+
+        def duplicate_population(seed, count):
+            return [{"id": index, "genome": json.loads(json.dumps(duplicate_genome)),
+                     "digest": canonical_digest(duplicate_genome)}
+                    for index in range(count)]
+
+        config = {"schema_version": 1, "seed": 37, "population": population_size,
+                  "generations": 3, "elite": 1, "max_vm_steps": 5_000_000,
+                  "phases": [{"environment": "steady", "generations": 1,
+                              "priority": "flow"},
+                             {"environment": "burst", "generations": 2,
+                              "priority": "cost"}]}
+        original_execute = core.execute
+        observed = {}
+
+        def observe(genome, features):
+            active = core._ACTIVE_METER.get()
+            phase = active[1] if active else "unmetered"
+            counts = observed.setdefault(phase, {"calls": 0, "steps": 0})
+            counts["calls"] += 1
+            counts["steps"] += len(genome)
+            return original_execute(genome, features)
+
+        for arm in ("evolve", "random", "frozen"):
+            observed.clear()
+            with mock.patch.object(core, "_initial_population",
+                                   side_effect=duplicate_population), \
+                    mock.patch.object(core, "execute", side_effect=observe):
+                report = evolve(self.dataset, config, arm)
+
+            self.assertEqual(observed["probes"]["calls"],
+                             12 * population_size * config["generations"])
+            self.assertEqual(report["vm_calls_by_phase"], {
+                phase: count["calls"] for phase, count in sorted(observed.items())})
+            self.assertEqual(report["vm_steps_by_phase"], {
+                phase: count["steps"] for phase, count in sorted(observed.items())})
+            self.assertEqual(report["probe_vm_calls"],
+                             observed["probes"]["calls"])
+            self.assertEqual(report["probe_vm_steps"], observed["probes"]["steps"])
+            self.assertEqual(report["train_candidate_evaluations"],
+                             observed["training"]["calls"])
+            self.assertEqual(report["train_vm_steps"], observed["training"]["steps"])
+            self.assertEqual(report["validation_candidate_evaluations"],
+                             observed["validation"]["calls"])
+            self.assertEqual(report["validation_vm_steps"], observed["validation"]["steps"])
+            self.assertEqual(report["held_out_candidate_evaluations"],
+                             observed["held_out"]["calls"])
+            self.assertEqual(report["held_out_vm_steps"], observed["held_out"]["steps"])
+            self.assertEqual(sum(individual["objectives"][2]
+                                 for generation in report["generations"]
+                                 for individual in generation["individuals"]),
+                             observed["training"]["steps"])
+            self.assertEqual(sum(generation["train_vm_steps"]
+                                 for generation in report["generations"]),
+                             observed["training"]["steps"])
+            self.assertEqual(sum(item["vm_steps"] for item in report["validation"]),
+                             observed["validation"]["steps"])
+            self.assertEqual(sum(generation["validation_vm_steps"]
+                                 for generation in report["generations"]),
+                             observed["validation"]["steps"])
+            self.assertEqual(sum(item["result"]["vm_steps"] or 0
+                                 for item in report["held_out"]),
+                             observed["held_out"]["steps"])
+            self.assertEqual(report["total_vm_steps"],
+                             sum(value["steps"] for value in observed.values()))
+            self.assertEqual(report["train_genome_workload_evaluations"],
+                             config["generations"] * population_size * 4)
+            self.assertEqual(report["train_decisions"],
+                             config["generations"] * population_size * 4 * 8)
+            expected_validation_workloads = population_size * sum(
+                len(next(env for env in self.dataset["environments"]
+                         if env["id"] == phase["environment"])["validation"])
+                for phase in config["phases"])
+            self.assertEqual(report["validation_genome_workload_evaluations"],
+                             expected_validation_workloads)
+            self.assertEqual(len(report["validation"]),
+                             population_size * len(config["phases"]))
+            self.assertEqual(sum(generation["validation_genome_workload_evaluations"]
+                                 for generation in report["generations"]),
+                             expected_validation_workloads)
+            self.assertLessEqual(report["train_candidate_evaluations"],
+                                 report["train_candidate_evaluation_bound"])
+            self.assertLessEqual(report["validation_candidate_evaluations"],
+                                 report["validation_candidate_evaluation_bound"])
+            self.assertLessEqual(report["held_out_candidate_evaluations"],
+                                 report["held_out_candidate_evaluation_bound"])
+            self.assertEqual(len({record["digest"] for record
+                                  in report["generations"][0]["individuals"]}), 1)
+
+    def test_candidate_calls_follow_observed_ready_sets_not_bounds(self):
+        staggered = {"id": "staggered", "jobs": [
+            {"id": "a", "release": 0, "duration": 6, "due": 20, "weight": 1},
+            {"id": "b", "release": 0, "duration": 1, "due": 20, "weight": 1},
+            {"id": "c", "release": 4, "duration": 1, "due": 20, "weight": 1},
+        ]}
+        long_first = [["const", 0, 1]]
+        shortest_first = [["neg", 0, 1]]
+        self.assertEqual(dispatch(staggered, long_first)["evaluations"], 5)
+        self.assertEqual(dispatch(staggered, shortest_first)["evaluations"], 4)
+        self.assertEqual(dispatch(staggered, long_first),
+                         oracle_schedule(staggered, long_first))
+
+        simultaneous = {"id": "simultaneous", "jobs": [
+            {"id": f"j{index}", "release": 0, "duration": 1, "due": 30,
+             "weight": 1} for index in range(4)]}
+        self.assertEqual(dispatch(simultaneous, long_first)["evaluations"], 10)
+        idle = {"id": "idle", "jobs": [
+            {"id": "a", "release": 10, "duration": 1, "due": 30, "weight": 1},
+            {"id": "b", "release": 20, "duration": 1, "due": 30, "weight": 1}]}
+        self.assertEqual(dispatch(idle, long_first)["evaluations"], 2)
+
+        simultaneous_32 = {"id": "simultaneous32", "jobs": [
+            {"id": f"j{index:02}", "release": 0, "duration": 1,
+             "due": 100, "weight": 1} for index in range(32)]}
+        staggered_32 = {"id": "staggered32", "jobs": [
+            {"id": f"j{index:02}", "release": index * 2, "duration": 1,
+             "due": 1000, "weight": 1} for index in range(32)]}
+        self.assertEqual(dispatch(simultaneous_32, long_first)["evaluations"], 528)
+        self.assertEqual(dispatch(staggered_32, long_first)["evaluations"], 32)
+        self.assertEqual(core._candidate_evaluation_bound([simultaneous_32]), 528)
+        self.assertEqual(core._candidate_evaluation_bound([staggered_32]), 528)
+
+    def test_phase_aware_preflight_bounds_and_exact_limit(self):
+        def workload(identifier, count):
+            return {"id": identifier, "jobs": [
+                {"id": f"j{index}", "release": index, "duration": 1,
+                 "due": 100 + index, "weight": 1} for index in range(count)]}
+
+        one = workload("one", 1)
+        thirty_two = workload("thirtytwo", 32)
+        dataset = {"environments": [
+            {"id": "a", "train": [one], "validation": [one], "test": [thirty_two]},
+            {"id": "b", "train": [thirty_two], "validation": [thirty_two],
+             "test": [one]},
+        ]}
+        config = {"population": 8, "generations": 2,
+                  "phases": [{"environment": "a", "generations": 1},
+                             {"environment": "b", "generations": 1}]}
+        details = core._work_bound_details(dataset, config)
+        self.assertEqual(core._candidate_evaluation_bound([one]), 1)
+        self.assertEqual(core._candidate_evaluation_bound([thirty_two]), 528)
+        self.assertEqual(details["training_candidate_evaluation_bound"], 8 * 529)
+        self.assertEqual(details["probe_call_bound"], 2 * 8 * 12)
+        self.assertEqual(details["validation_candidate_evaluation_bound"], 8 * 529)
+        self.assertEqual(details["held_out_candidate_evaluation_bound"], 2 * 529)
+        self.assertEqual(details["total_vm_step_bound"],
+                         (8 * 529 + 2 * 8 * 12 + 8 * 529 + 2 * 529) * 24)
+
+        exact = dict(self.config)
+        exact["phases"] = [{"environment": "steady", "generations": 1,
+                            "priority": "flow"},
+                           {"environment": "burst", "generations": 1,
+                            "priority": "cost"}]
+        bound = core._work_bound(self.dataset, exact)
+        exact["max_vm_steps"] = bound
+        self.assertEqual(evolve(self.dataset, exact, "frozen")["limits"]
+                         ["total_vm_step_bound"], bound)
+        below = dict(exact, max_vm_steps=bound - 1)
+        with self.assertRaisesRegex(LabError, "preflight"):
+            evolve(self.dataset, below, "frozen")
+
+    def test_aggregate_preflight_rejects_without_starting_arms(self):
+        config = {"schema_version": 1, "seed": 1, "population": 64,
+                  "generations": 60, "elite": 1, "max_vm_steps": 100_000_000,
+                  "phases": [{"environment": "steady", "generations": 15,
+                              "priority": "flow"},
+                             {"environment": "burst", "generations": 15,
+                              "priority": "flow"},
+                             {"environment": "urgent", "generations": 15,
+                              "priority": "flow"},
+                             {"environment": "steady", "generations": 15,
+                              "priority": "flow"}]}
+        with mock.patch.object(core, "_run_arm") as run_arm:
+            with self.assertRaisesRegex(LabError, "experiment preflight"):
+                experiment(self.dataset, config, [11, 23, 47, 89, 684])
+            run_arm.assert_not_called()
+
+    def test_runtime_meter_accepts_exact_limit_and_rejects_overflow(self):
+        genome = [["const", 0, 1], ["add", 0, 0, 0]]
+        meter = core._ExecutionMeter(2)
+        with core._meter_phase(meter, "training"):
+            self.assertEqual(execute(genome, [0] * 8), (2, 2))
+        self.assertEqual((meter.total_steps, meter.calls_by_phase["training"]), (2, 1))
+        too_small = core._ExecutionMeter(1)
+        with core._meter_phase(too_small, "held_out"):
+            with self.assertRaisesRegex(LabError, "limit 1 exceeded"):
+                execute(genome, [0] * 8)
+
+        measured = evolve(self.dataset, self.config, "frozen")
+        runtime_limited = dict(self.config,
+                               max_vm_steps=measured["total_vm_steps"] - 1)
+        self.assertGreater(measured["held_out_vm_steps"], 0)
+        with mock.patch.object(core, "_work_bound", return_value=0):
+            with self.assertRaisesRegex(LabError, "exceeded during held_out"):
+                evolve(self.dataset, runtime_limited, "frozen")
+
+    def test_independent_observer_detects_injected_accounting_faults(self):
+        genome = [["const", 0, 3]]
+        config = {"schema_version": 1, "seed": 45, "population": 8,
+                  "generations": 2, "elite": 1, "max_vm_steps": 5_000_000,
+                  "phases": [{"environment": "steady", "generations": 2,
+                              "priority": "flow"}]}
+        population = [{"id": index, "genome": [instruction[:]
+                      for instruction in genome], "digest": canonical_digest(genome)}
+                      for index in range(config["population"])]
+        original_execute = core.execute
+        original_record = core._ExecutionMeter.record
+        original_evaluate = core._evaluate_genome
+        original_dispatch = core._dispatch
+
+        def run_with_observer(*, duplicate_probes=False, theoretical_counter=False,
+                              missing_cost_accounting=False,
+                              omit_phase_validation=False):
+            observed = {}
+            skipped_validation = False
+
+            def observe(program, features):
+                active = core._ACTIVE_METER.get()
+                phase = active[1] if active else "unmetered"
+                counts = observed.setdefault(phase, {"calls": 0, "steps": 0})
+                counts["calls"] += 1
+                counts["steps"] += len(program)
+                return original_execute(program, features)
+
+            signature_function = core._signature_from_scores
+            evaluate_function = core._evaluate_genome
+
+            def duplicate_signature(scores):
+                if duplicate_probes:
+                    for probe in core._probes():
+                        observe(genome, probe)
+                return signature_function(scores)
+
+            def replace_actual_candidate_count(program, workloads, meter=None):
+                result = evaluate_function(program, workloads, meter)
+                if theoretical_counter:
+                    return (*result[:4], core._candidate_evaluation_bound(workloads))
+                return result
+
+            def omit_training_cost(meter, instructions, phase):
+                if missing_cost_accounting and phase == "training":
+                    return
+                return original_record(meter, instructions, phase)
+
+            def omit_validation_dispatch(workload, program, baseline_name,
+                                         meter=None, phase="training"):
+                nonlocal skipped_validation
+                if omit_phase_validation and phase == "validation" and not skipped_validation:
+                    skipped_validation = True
+                    return original_dispatch(workload, None, "fifo", meter, phase)
+                return original_dispatch(workload, program, baseline_name, meter, phase)
+
+            with mock.patch.object(core, "_initial_population", return_value=population), \
+                    mock.patch.object(core, "_signature_from_scores",
+                                      side_effect=duplicate_signature), \
+                    mock.patch.object(core, "_evaluate_genome",
+                                      side_effect=replace_actual_candidate_count), \
+                    mock.patch.object(core, "_dispatch",
+                                      side_effect=omit_validation_dispatch), \
+                    mock.patch.object(core._ExecutionMeter, "record",
+                                      autospec=True, side_effect=omit_training_cost), \
+                    mock.patch.object(core, "execute", side_effect=observe):
+                report = evolve(self.dataset, config, "frozen")
+            return report, observed, skipped_validation
+
+        duplicated, duplicate_observation, _ = run_with_observer(duplicate_probes=True)
+        expected_probe_calls = 12 * config["population"] * config["generations"]
+        self.assertEqual(duplicate_observation["probes"]["calls"],
+                         expected_probe_calls)
+        self.assertEqual(duplicate_observation["unmetered"]["calls"],
+                         expected_probe_calls)
+        self.assertEqual(duplicated["probe_vm_calls"], expected_probe_calls)
+        self.assertGreater(sum(item["steps"] for item in duplicate_observation.values()),
+                           duplicated["total_vm_steps"])
+
+        undercounted, missing_observation, _ = run_with_observer(
+            missing_cost_accounting=True)
+        self.assertEqual(missing_observation["training"]["steps"],
+                         undercounted["train_vm_steps"])
+        self.assertNotEqual(undercounted["total_vm_steps"],
+                            sum(item["steps"] for item in missing_observation.values()))
+
+        validation_fault, validation_observation, validation_skipped = run_with_observer(
+            omit_phase_validation=True)
+        self.assertTrue(validation_skipped)
+        self.assertEqual(validation_fault["validation_genome_workload_evaluations"], 16)
+        self.assertLess(validation_observation["validation"]["calls"],
+                        validation_fault["validation_candidate_evaluations"])
+
+        theoretical, theoretical_observation, _ = run_with_observer(
+            theoretical_counter=True)
+        actual_train_calls = theoretical_observation["training"]["calls"]
+        self.assertNotEqual(actual_train_calls, theoretical["train_candidate_evaluations"])
+        self.assertEqual(theoretical["train_candidate_evaluation_bound"],
+                         theoretical["train_candidate_evaluations"])
+
+        self.assertEqual(core._candidate_evaluation_bound(
+            [{"jobs": [{"id": f"j{i}"} for i in range(32)]}]), 528)
+        self.assertNotEqual(32, core._candidate_evaluation_bound(
+            [{"jobs": [{"id": f"j{i}"} for i in range(32)]}]))
 
 
 if __name__ == "__main__":
