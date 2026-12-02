@@ -136,8 +136,8 @@ subtests. The original normative criteria remain unchanged.
 | A124 | Verified | `README.md` documents the runnable quickstart and public API; `docs/REPORT_SCHEMA.md` specifies report fields, counters, formats, and limitations. |
 | A125 | Verified | Corrected experiment results and machine-readable summary contain actual run, metric, paired, and resource evidence. |
 | A126 | Verified | `README.md`, `LICENSE`, `CHANGELOG.md`, implementation/correction reports and results documentation are present. |
-| A127 | Open | Six-job hosted workflow is defined; actual hosted job logs/status at the final corrective commit are required. |
-| A128 | Verified | One corrective branch and one corrective PR are used; no other PR or prohibited branch action is performed. |
+| A127 | Open | CI runs `46911150162` (push) and `46911190465` (pull_request) at `332a543ba7d8ec223bcdab66bdaa01a191e7bf0e` both completed with `action_required`, zero jobs, and no logs (`gh run view --log`: `log not found`). `gh pr checks 3` reports no checks. Actions-permissions inspection returned HTTP 403; six hosted job results remain unavailable, not passed. |
+| A128 | Verified | Exactly one corrective branch and PR #3 (`copilot/phase-3-final-acceptance` → `main`) were created; no other PR or prohibited branch action was performed. |
 | A129 | Verified | Repository metadata is preserved from the original implementation; no metadata write is needed in this corrective phase. |
 | A130 | Verified | No direct main push, merge, tag/release, permission request, or additional PR is performed. |
 | A131 | Verified | Test method, fixture, generated-case, and export-comparison counts are reported separately; the remaining partial/open criteria and limitations are explicit. |

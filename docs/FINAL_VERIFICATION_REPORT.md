@@ -4,11 +4,10 @@
 
 The Phase 3 baseline on the Phase 2 merge commit (`663957d`) passed 31
 unittest methods. The final acceptance matrix covers every ID A001–A131:
-**130 Verified, 0 Partial, 1 Open**. A127 remains Open until all six hosted
-CI jobs have completed successfully at the corrective commit; existing CI at
-the baseline is not evidence for this branch. A128 records the single
-corrective branch and PR once created. No pending workflow is counted as a
-pass.
+**130 Verified, 0 Partial, 1 Open**. A127 remains Open because the hosted
+workflow did not start jobs at the corrective commit. The single corrective
+PR is #3, commit `332a543ba7d8ec223bcdab66bdaa01a191e7bf0e`; no pending or
+approval-gated workflow is counted as a pass.
 
 The verification revisited previously Verified items, added targeted strict
 input, VM/scheduler, evolution lifecycle, experimental-separation, CLI,
@@ -99,17 +98,25 @@ git diff --check
 exit status 0
 ```
 
-The full six-environment hosted matrix is not yet available at the final
-corrective commit. Verify the actual workflow and job logs before changing
-A127 from Open. The existing repository description, topics, and automatic
-merged-branch deletion setting were read back and preserved.
+At PR commit `332a543ba7d8ec223bcdab66bdaa01a191e7bf0e`, GitHub created push
+run `46911150162` and pull-request run `46911190465`. Both completed with
+`action_required` and zero jobs; `gh pr checks 3` reported no checks, and
+`gh run view 46911190465 --log` returned `log not found`. The Actions
+permissions endpoint returned HTTP 403 (`Resource not accessible by
+integration`), so the specific approval gate could not be inspected with this
+session. No additional permission was requested. These are not six-job
+results.
+
+The existing repository description, topics, and automatic merged-branch
+deletion setting were read back and preserved.
 
 ## Remaining closure checklist
 
-- **A127 — Open:** obtain successful hosted Ubuntu/Python 3.10 and 3.13,
-  Windows/Python 3.10 and 3.13, and macOS/Python 3.10 and 3.13 job results and
-  logs at the corrective commit. If workflow approval or unavailable logs
-  block this, retain Open and report the exact blocker.
+- **A127 — Open:** the six hosted Ubuntu/Python 3.10 and 3.13, Windows/Python
+  3.10 and 3.13, and macOS/Python 3.10 and 3.13 jobs have no result or logs.
+  The two workflow records are `action_required` with zero jobs, and the
+  Actions-permissions inspection is blocked by HTTP 403. An authorized owner
+  must resolve the workflow gate and inspect the resulting logs.
 
 ## Changed files
 
