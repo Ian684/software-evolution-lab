@@ -101,11 +101,13 @@ exit status 0
 At PR commit `332a543ba7d8ec223bcdab66bdaa01a191e7bf0e`, GitHub created push
 run `46911150162` and pull-request run `46911190465`. Both completed with
 `action_required` and zero jobs; `gh pr checks 3` reported no checks, and
-`gh run view 46911190465 --log` returned `log not found`. The Actions
-permissions endpoint returned HTTP 403 (`Resource not accessible by
-integration`), so the specific approval gate could not be inspected with this
-session. No additional permission was requested. These are not six-job
-results.
+`gh run view 46911190465 --log` returned `log not found`. The documentation
+follow-up push at `3ae9a49bec7e4d9419798901c9f391179cd8af66` created run
+`46911360373`, which also completed with `action_required`, zero jobs, and no
+logs. The Actions permissions endpoint returned HTTP 403 (`Resource not
+accessible by integration`), so the specific approval gate could not be
+inspected with this session. No additional permission was requested. These
+are not six-job results.
 
 The existing repository description, topics, and automatic merged-branch
 deletion setting were read back and preserved.
