@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import errno
 import json
+import os
 import sys
 from typing import Any
 
@@ -26,6 +27,7 @@ from .reporting import render, render_studio
 
 _WINDOWS_ERROR_BROKEN_PIPE = 109
 _WINDOWS_ERROR_NO_DATA = 232
+_WINDOWS_FILE_TYPE_PIPE = 3
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -118,6 +120,33 @@ def _is_broken_pipe_error(exc: OSError) -> bool:
         _WINDOWS_ERROR_BROKEN_PIPE, _WINDOWS_ERROR_NO_DATA)
 
 
+def _windows_stdout_is_pipe() -> bool:
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        import msvcrt
+        from ctypes import wintypes
+
+        handle = msvcrt.get_osfhandle(sys.stdout.fileno())
+        get_file_type = ctypes.WinDLL("kernel32", use_last_error=True).GetFileType
+        get_file_type.argtypes = (wintypes.HANDLE,)
+        get_file_type.restype = wintypes.DWORD
+        file_type = get_file_type(handle)
+    except (AttributeError, OSError, ValueError):
+        return False
+    return file_type == _WINDOWS_FILE_TYPE_PIPE
+
+
+def _redirect_stdout_to_devnull() -> None:
+    stream_fd = sys.stdout.fileno()
+    null_fd = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(null_fd, stream_fd)
+    finally:
+        os.close(null_fd)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     try:
@@ -149,19 +178,19 @@ def main(argv: list[str] | None = None) -> int:
         else:
             parser.error("unknown command")
             return 2
-        _write(output)
+        try:
+            _write(output)
+        except OSError as exc:
+            windows_pipe_einval = (
+                exc.errno == errno.EINVAL and
+                _windows_stdout_is_pipe())
+            if not _is_broken_pipe_error(exc) and not windows_pipe_einval:
+                raise
+            _redirect_stdout_to_devnull()
         return 0
     except OSError as exc:
-        if not _is_broken_pipe_error(exc):
-            print(f"error: {exc}", file=sys.stderr)
-            return 2
-        try:
-            sys.stdout.close()
-        except OSError as close_error:
-            if not _is_broken_pipe_error(close_error):
-                print(f"error: {close_error}", file=sys.stderr)
-                return 2
-        return 0
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except LabError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

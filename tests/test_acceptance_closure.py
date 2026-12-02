@@ -873,16 +873,10 @@ class ReportAndCommandLineClosureTests(unittest.TestCase):
             self.assertNotIn("Traceback", stderr)
 
     def test_windows_closed_pipe_oserror_and_unrelated_io_errors(self):
-        def windows_pipe_error():
-            error = OSError(errno.EINVAL, "The pipe is being closed")
-            error.winerror = 232
-            return error
-
         class FailingStdout:
-            def __init__(self, fail_at=None, error=None, close_error=None):
+            def __init__(self, fail_at=None, error=None):
                 self.fail_at = fail_at
                 self.error = error
-                self.close_error = close_error
                 self.close_called = False
 
             def _fail(self, stage):
@@ -900,8 +894,6 @@ class ReportAndCommandLineClosureTests(unittest.TestCase):
 
             def close(self):
                 self.close_called = True
-                if self.close_error is not None:
-                    raise self.close_error
 
         with tempfile.TemporaryDirectory() as directory:
             genome_path = Path(directory) / "genome.json"
@@ -909,42 +901,73 @@ class ReportAndCommandLineClosureTests(unittest.TestCase):
 
             for stage in ("reconfigure", "write", "flush"):
                 with self.subTest(stage=stage):
-                    error = windows_pipe_error()
+                    error = OSError(errno.EINVAL, "The pipe is being closed")
+                    error.winerror = 232
                     self.assertEqual((type(error), error.errno, error.winerror),
                                      (OSError, errno.EINVAL, 232))
                     stdout = FailingStdout(stage, error)
                     stderr = io.StringIO()
                     with mock.patch.object(cli.sys, "stdout", stdout), \
-                            mock.patch.object(cli.sys, "stderr", stderr):
+                            mock.patch.object(cli.sys, "stderr", stderr), \
+                            mock.patch.object(cli, "_redirect_stdout_to_devnull") as redirect:
                         result = cli.main(["export", str(genome_path)])
                     self.assertEqual(result, 0)
-                    self.assertTrue(stdout.close_called)
+                    redirect.assert_called_once_with()
+                    self.assertFalse(stdout.close_called)
                     self.assertEqual(stderr.getvalue(), "")
 
-            stdout = FailingStdout("write", windows_pipe_error(),
-                                   OSError(errno.EIO, "unrelated close failure"))
+            error_without_winerror = OSError(errno.EINVAL, "Invalid argument")
+            self.assertIsNone(getattr(error_without_winerror, "winerror", None))
+            stdout = FailingStdout("write", error_without_winerror)
             stderr = io.StringIO()
             with mock.patch.object(cli.sys, "stdout", stdout), \
-                    mock.patch.object(cli.sys, "stderr", stderr):
-                result = cli.main(["export", str(genome_path)])
-            self.assertEqual(result, 2)
-            self.assertIn("unrelated close failure", stderr.getvalue())
-
-            stdout = FailingStdout("write", windows_pipe_error(), windows_pipe_error())
-            stderr = io.StringIO()
-            with mock.patch.object(cli.sys, "stdout", stdout), \
-                    mock.patch.object(cli.sys, "stderr", stderr):
+                    mock.patch.object(cli.sys, "stderr", stderr), \
+                    mock.patch.object(cli, "_windows_stdout_is_pipe",
+                                      return_value=True) as verify_pipe, \
+                    mock.patch.object(cli, "_redirect_stdout_to_devnull") as redirect:
                 result = cli.main(["export", str(genome_path)])
             self.assertEqual(result, 0)
+            verify_pipe.assert_called_once_with()
+            redirect.assert_called_once_with()
             self.assertEqual(stderr.getvalue(), "")
 
-            stdout = FailingStdout("write", OSError(errno.EINVAL, "unrelated I/O failure"))
+            stdout = FailingStdout("write", OSError(errno.EINVAL, "Invalid argument"))
             stderr = io.StringIO()
             with mock.patch.object(cli.sys, "stdout", stdout), \
-                    mock.patch.object(cli.sys, "stderr", stderr):
+                    mock.patch.object(cli.sys, "stderr", stderr), \
+                    mock.patch.object(cli, "_windows_stdout_is_pipe",
+                                      return_value=False) as verify_pipe, \
+                    mock.patch.object(cli, "_redirect_stdout_to_devnull") as redirect:
                 result = cli.main(["export", str(genome_path)])
             self.assertEqual(result, 2)
+            verify_pipe.assert_called_once_with()
+            redirect.assert_not_called()
+            self.assertIn("Invalid argument", stderr.getvalue())
+
+            stdout = FailingStdout("write", OSError(errno.EIO, "unrelated I/O failure"))
+            stderr = io.StringIO()
+            with mock.patch.object(cli.sys, "stdout", stdout), \
+                    mock.patch.object(cli.sys, "stderr", stderr), \
+                    mock.patch.object(cli, "_windows_stdout_is_pipe") as verify_pipe, \
+                    mock.patch.object(cli, "_redirect_stdout_to_devnull") as redirect:
+                result = cli.main(["export", str(genome_path)])
+            self.assertEqual(result, 2)
+            verify_pipe.assert_not_called()
+            redirect.assert_not_called()
             self.assertIn("unrelated I/O failure", stderr.getvalue())
+
+            stderr = io.StringIO()
+            with mock.patch.object(cli, "load_dataset",
+                                   side_effect=OSError(errno.EINVAL, "input I/O failure")), \
+                    mock.patch.object(cli.sys, "stderr", stderr), \
+                    mock.patch.object(cli, "_windows_stdout_is_pipe",
+                                      return_value=True) as verify_pipe, \
+                    mock.patch.object(cli, "_redirect_stdout_to_devnull") as redirect:
+                result = cli.main(["run", "dataset.json", "config.json"])
+            self.assertEqual(result, 2)
+            verify_pipe.assert_not_called()
+            redirect.assert_not_called()
+            self.assertIn("input I/O failure", stderr.getvalue())
 
     def test_report_size_boundary_rejects_instead_of_truncating(self):
         small = evolve(DATASET, SMALL_CONFIG, "frozen")
