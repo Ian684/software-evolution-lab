@@ -110,8 +110,10 @@ The tests exercise the 200 named VM cases, 100 named dispatch cases, all 16 RNG
 vectors, the 27 shipped baseline workload records, 600 independent generated
 checks, and 200 actual generated-source comparisons. Reference fixture code is
 test-only and is never imported by the production package.
-The final audit marks 130 criteria Verified and one Open pending actual hosted
-six-job CI evidence; see the verification report for exact results and scope.
+The Phase 3 audit marked 130 criteria Verified and one Open. The subsequent
+Windows CLI hotfix matrix is 129 Verified, one Partial (A119 pending hosted
+Windows confirmation), and one Open (A127 hosted CI); see the acceptance
+matrix for current evidence.
 
 ## License
 

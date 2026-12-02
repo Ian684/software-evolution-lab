@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import errno
 import hashlib
 import io
 import json
@@ -13,6 +14,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import software_evolution_lab.cli as cli
 import software_evolution_lab.core as core
 from software_evolution_lab import (
     LabError,
@@ -867,8 +869,82 @@ class ReportAndCommandLineClosureTests(unittest.TestCase):
             stderr = process.stderr.read().decode("utf-8") if process.stderr else ""
             if process.stderr:
                 process.stderr.close()
-            self.assertEqual(returncode, 0)
+            self.assertEqual(returncode, 0, f"child stderr: {stderr!r}")
             self.assertNotIn("Traceback", stderr)
+
+    def test_windows_closed_pipe_oserror_and_unrelated_io_errors(self):
+        def windows_pipe_error():
+            error = OSError(errno.EINVAL, "The pipe is being closed")
+            error.winerror = 232
+            return error
+
+        class FailingStdout:
+            def __init__(self, fail_at=None, error=None, close_error=None):
+                self.fail_at = fail_at
+                self.error = error
+                self.close_error = close_error
+                self.close_called = False
+
+            def _fail(self, stage):
+                if self.fail_at == stage:
+                    raise self.error
+
+            def reconfigure(self, **kwargs):
+                self._fail("reconfigure")
+
+            def write(self, text):
+                self._fail("write")
+
+            def flush(self):
+                self._fail("flush")
+
+            def close(self):
+                self.close_called = True
+                if self.close_error is not None:
+                    raise self.close_error
+
+        with tempfile.TemporaryDirectory() as directory:
+            genome_path = Path(directory) / "genome.json"
+            genome_path.write_text('[["const",0,1]]', encoding="utf-8")
+
+            for stage in ("reconfigure", "write", "flush"):
+                with self.subTest(stage=stage):
+                    error = windows_pipe_error()
+                    self.assertEqual((type(error), error.errno, error.winerror),
+                                     (OSError, errno.EINVAL, 232))
+                    stdout = FailingStdout(stage, error)
+                    stderr = io.StringIO()
+                    with mock.patch.object(cli.sys, "stdout", stdout), \
+                            mock.patch.object(cli.sys, "stderr", stderr):
+                        result = cli.main(["export", str(genome_path)])
+                    self.assertEqual(result, 0)
+                    self.assertTrue(stdout.close_called)
+                    self.assertEqual(stderr.getvalue(), "")
+
+            stdout = FailingStdout("write", windows_pipe_error(),
+                                   OSError(errno.EIO, "unrelated close failure"))
+            stderr = io.StringIO()
+            with mock.patch.object(cli.sys, "stdout", stdout), \
+                    mock.patch.object(cli.sys, "stderr", stderr):
+                result = cli.main(["export", str(genome_path)])
+            self.assertEqual(result, 2)
+            self.assertIn("unrelated close failure", stderr.getvalue())
+
+            stdout = FailingStdout("write", windows_pipe_error(), windows_pipe_error())
+            stderr = io.StringIO()
+            with mock.patch.object(cli.sys, "stdout", stdout), \
+                    mock.patch.object(cli.sys, "stderr", stderr):
+                result = cli.main(["export", str(genome_path)])
+            self.assertEqual(result, 0)
+            self.assertEqual(stderr.getvalue(), "")
+
+            stdout = FailingStdout("write", OSError(errno.EINVAL, "unrelated I/O failure"))
+            stderr = io.StringIO()
+            with mock.patch.object(cli.sys, "stdout", stdout), \
+                    mock.patch.object(cli.sys, "stderr", stderr):
+                result = cli.main(["export", str(genome_path)])
+            self.assertEqual(result, 2)
+            self.assertIn("unrelated I/O failure", stderr.getvalue())
 
     def test_report_size_boundary_rejects_instead_of_truncating(self):
         small = evolve(DATASET, SMALL_CONFIG, "frozen")

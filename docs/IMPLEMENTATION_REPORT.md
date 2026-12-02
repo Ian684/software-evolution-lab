@@ -79,8 +79,9 @@ A094 to use direct report-size checks, added strict JSON/schema, VM/scheduler,
 scripted RNG and lineage, CLI/export, canonical output, report/Studio, and
 variation-boundary regressions, and hardened malformed report lineage
 validation to reject unhashable IDs cleanly. The baseline matrix was 67
-Verified, 63 Partial, and one Open; the current matrix is 130 Verified and one
-Open. The Open item is actual hosted six-job CI evidence; no pending workflow
-is counted as a pass. Exact commands, outcome counts, experiment comparisons,
-benchmark observations, browser evidence, and remaining risks are in
+Verified, 63 Partial, and one Open. At Phase 3 close, the matrix was 130
+Verified and one Open; no pending workflow was counted as a pass. The later
+Windows compatibility hotfix downgraded A119 to Partial until the Windows
+runner confirms the fix; the current matrix is 129 Verified, one Partial,
+and one Open. Hotfix evidence and hosted-run limitations are in
 `docs/FINAL_VERIFICATION_REPORT.md`.
