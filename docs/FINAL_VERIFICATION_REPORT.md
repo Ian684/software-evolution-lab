@@ -157,13 +157,16 @@ a pipe, and preserves failures for unrelated I/O errors and input operations.
 After a confirmed pipe error, stdout's descriptor is redirected to
 `os.devnull` to prevent interpreter-shutdown re-flush.
 
-The latest correction has not yet been verified by hosted Windows jobs. The
-run `46914130324` failed Windows 3.10/3.13 before this correction; four
-Ubuntu/macOS jobs passed and macOS 3.10 was queued when inspected. For this
-revision, `python -m unittest discover -v` passed all 61 tests;
-`compileall`, immutable SHA-256 verification, golden regeneration (200 VM,
-100 dispatch, 16 RNG), and `git diff --check` also passed. Hosted verification
-for this correction remains pending.
+The latest correction has not been verified by hosted CI. Its push workflow
+run `46915256489` at `c5afdf1bd38ee794a498d5edbcd7040e435c7704` completed
+`action_required` with zero jobs; `gh pr checks 5` reports no checks. The
+Actions integration permissions inspection previously returned HTTP 403, and
+no additional permissions were requested. Run `46914130324` failed Windows
+3.10/3.13 before this correction; all four Ubuntu/macOS jobs passed. Locally,
+`python -m unittest discover -v` passed all 61 tests; `compileall`, immutable
+SHA-256 verification, golden regeneration (200 VM, 100 dispatch, 16 RNG),
+and `git diff --check` also passed. The six hosted environments remain
+unverified.
 
 Local final verification after the hotfix: `python -m unittest discover -v`
 ran 61 tests successfully; `compileall`, immutable SHA-256 verification,
@@ -171,9 +174,8 @@ golden regeneration (200 VM, 100 dispatch, 16 RNG), and `git diff --check`
 passed. No immutable fixtures or experiment evidence changed.
 
 Hotfix branch CI runs `46913369976` (push) and `46913390199`
-(pull_request) at `ee338a1e1668b6a561ab3916c72b854bc7f6a98f` are both
-`action_required`, with zero jobs and no logs. The Actions permissions API
-returned HTTP 403 (`Resource not accessible by integration`); no extra
-permission was requested. Thus the six hosted environments could not verify
-the fix. A119 is Partial and A127 Open until the existing PR workflow can run;
-the current matrix is 129 Verified, one Partial, and one Open.
+(pull_request) at `ee338a1e1668b6a561ab3916c72b854bc7f6a98f` were also
+`action_required`, with zero jobs and no logs. The current final hotfix is on
+PR #5 (`copilot/windows-broken-pipe-einval`); it remains open for owner review.
+A119 is Partial and A127 Open; the matrix remains 129 Verified, one Partial,
+and one Open.
