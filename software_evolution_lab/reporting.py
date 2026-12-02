@@ -35,18 +35,66 @@ def _validate_report(report: Any) -> None:
         if not isinstance(run, dict) or run.get("arm") not in ("evolve", "random", "frozen"):
             raise LabError("report contains an invalid run")
         if not isinstance(run.get("generations"), list) or not isinstance(
-                run.get("births"), list):
+                run.get("births"), list) or not isinstance(
+                run.get("phase_champions"), list) or not isinstance(
+                run.get("held_out"), list):
             raise LabError("report run has invalid generation or lineage data")
-        ids = {birth.get("id") for birth in run["births"] if isinstance(birth, dict)}
+        birth_ids = []
+        for birth in run["births"]:
+            if (not isinstance(birth, dict) or type(birth.get("id")) is not int
+                    or birth["id"] < 0 or not isinstance(birth.get("parents"), list)
+                    or any(type(parent) is not int or parent < 0
+                           for parent in birth["parents"])):
+                raise LabError("report contains a malformed birth ID")
+            birth_ids.append(birth["id"])
+        ids = set(birth_ids)
         if len(ids) != len(run["births"]):
             raise LabError("report contains duplicate or malformed birth IDs")
+        if any(parent not in ids for birth in run["births"] for parent in birth["parents"]):
+            raise LabError("report lineage references an unknown parent")
         for generation in run["generations"]:
             if not isinstance(generation, dict) or not isinstance(
-                    generation.get("individuals"), list):
+                    generation.get("individuals"), list) or not isinstance(
+                    generation.get("summary"), dict):
                 raise LabError("report contains malformed generation data")
+            for name in ("best_flow", "best_tardiness", "best_steps",
+                         "median_flow", "median_tardiness", "median_steps"):
+                if name not in generation["summary"]:
+                    raise LabError("report generation summary is incomplete")
+            for name in ("median_flow", "median_tardiness", "median_steps"):
+                value = generation["summary"][name]
+                if (not isinstance(value, dict)
+                        or type(value.get("numerator")) is not int
+                        or type(value.get("denominator")) is not int
+                        or value["denominator"] <= 0):
+                    raise LabError("report generation summary has an invalid median")
             for individual in generation["individuals"]:
-                if not isinstance(individual, dict) or individual.get("id") not in ids:
+                if (not isinstance(individual, dict)
+                        or type(individual.get("id")) is not int
+                        or individual["id"] not in ids
+                        or not isinstance(individual.get("digest"), str)
+                        or not isinstance(individual.get("genome"), list)
+                        or not isinstance(individual.get("objectives"), list)
+                        or len(individual["objectives"]) != 4
+                        or any(type(value) is not int for value in individual["objectives"])
+                        or not isinstance(individual.get("signature"), str)
+                        or not isinstance(individual.get("species"), str)):
                     raise LabError("generation references an unknown individual")
+        for champion in run["phase_champions"]:
+            if (not isinstance(champion, dict) or type(champion.get("id")) is not int
+                    or champion["id"] not in ids
+                    or not isinstance(champion.get("genome"), list)
+                    or not isinstance(champion.get("digest"), str)):
+                raise LabError("report contains a malformed phase champion")
+        for held_out in run["held_out"]:
+            if (not isinstance(held_out, dict)
+                    or type(held_out.get("phase")) is not int
+                    or not isinstance(held_out.get("environment"), str)
+                    or not isinstance(held_out.get("workload"), str)
+                    or not isinstance(held_out.get("result"), dict)
+                    or any(type(held_out["result"].get(metric)) is not int
+                           for metric in ("flow", "tardiness"))):
+                raise LabError("report contains malformed held-out data")
 
 
 def _json(report: Any) -> str:

@@ -20,3 +20,18 @@ implementation report. Corrected experiment execution separately measured
 821,628 VM steps (fixed) and 1,121,829 (shift) across 30 arm/seed runs; the
 per-run phase breakdown is in `EXPERIMENT_RESULTS.md` and the machine-readable
 `experiment-results.json`.
+
+## Phase 3 final-verification remeasurement
+
+The same workloads, sample genome, nine-batch medians, and per-sample dispatch
+counts were measured again during final acceptance verification with
+`time.perf_counter_ns`: Python 3.12.3, Linux 6.12.115 x86_64, glibc 2.39.
+
+| Workload | VM policy | FIFO | SPT | EDF | WSPT | Least-slack |
+|---|---:|---:|---:|---:|---:|---:|
+| 8 jobs | 0.123041 ms | 0.020046 ms | 0.019900 ms | 0.020161 ms | 0.034467 ms | 0.021274 ms |
+| 32 jobs | 2.709974 ms | 0.126305 ms | 0.124980 ms | 0.136939 ms | 0.618526 ms | 0.158035 ms |
+
+These are new local timing observations, not a change to deterministic
+experiment metrics or a portable performance claim. Full experiment reruns
+measured separately in the final verification report.

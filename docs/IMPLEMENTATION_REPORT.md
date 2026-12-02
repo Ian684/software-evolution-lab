@@ -45,30 +45,42 @@ runtime overflow during held-out evaluation.
 
 ## Verification actually run
 
-The final local verification commands are listed in `CORRECTION_REPORT.md`.
-Evidence includes 31 unittest methods; 200 named VM cases; 100 named dispatch
-cases; 16 RNG vectors; all 27 workload baseline records; 600 additional
-generated independent cases; and 200 actual generated-source comparisons.
-The test method count is separate from fixture subtests and generated cases.
-Immutable SHA-256 checks and reference golden regeneration pass. The
-corrected frozen experiment plans completed all 30 runs, and the benchmark
-was rerun after the fixes.
+The Phase 2 local verification recorded 31 unittest methods; Phase 3 adds
+focused acceptance coverage for a final total of 60 methods. Evidence includes
+200 named VM cases; 100 named dispatch cases; 16 RNG vectors; all 27 workload
+baseline records; 600 additional generated independent cases; and 200 actual
+generated-source comparisons. Method count is separate from fixture subtests
+and generated cases. Immutable SHA-256 checks and reference golden
+regeneration pass. The corrected frozen experiment plans completed all 30
+runs; Phase 3 reproduced both plans and found no deterministic differences.
+New benchmark observations are recorded separately from deterministic results.
 
 The corrected observed experiment results and accounting differences are in
 `docs/EXPERIMENT_RESULTS.md` and `docs/experiment-results.json`. Historical
 measurements remain available in Git history, but are not presented as
-corrected reproduction results. `docs/ACCEPTANCE_MATRIX.md` records each of
-A001–A131 individually. Many criteria remain `Partial` because their entire
-edge-case matrix is not independently covered; this report does not claim
-131/131.
+corrected reproduction results. `docs/ACCEPTANCE_MATRIX.md` records each of A001–A131 individually. The final
+audit records 130 `Verified` criteria and one `Open` hosted-CI criterion; it
+does not claim 131/131.
 
 ## Remaining limitations and external checks
 
 This is a deterministic offline synthetic scheduling laboratory, not
 empirical real-world validation or evidence that evolution is generally
-superior. The detailed matrix identifies uncovered strict-schema, mutation
-draw-order, lineage reconstruction, CLI, serialization, and Studio edge
-cases. Browser interaction and hosted CI status must be reported only with
-actual results; no cross-platform CI pass is inferred from local tests.
-The repository's existing metadata and branch-cleanup settings were
-preserved rather than changed in this corrective phase.
+superior. The final matrix has one Open hosted-CI criterion pending actual
+six-job results at the final commit. Phase 3 ran an actual local Playwright
+session; its observations and limitations are in
+`docs/FINAL_VERIFICATION_REPORT.md`. The repository's existing description,
+topics, and merged-branch cleanup setting were read back and preserved.
+
+## Phase 3 final acceptance verification
+
+The final audit independently revisited all 131 matrix entries. It corrected
+A094 to use direct report-size checks, added strict JSON/schema, VM/scheduler,
+scripted RNG and lineage, CLI/export, canonical output, report/Studio, and
+variation-boundary regressions, and hardened malformed report lineage
+validation to reject unhashable IDs cleanly. The baseline matrix was 67
+Verified, 63 Partial, and one Open; the current matrix is 130 Verified and one
+Open. The Open item is actual hosted six-job CI evidence; no pending workflow
+is counted as a pass. Exact commands, outcome counts, experiment comparisons,
+benchmark observations, browser evidence, and remaining risks are in
+`docs/FINAL_VERIFICATION_REPORT.md`.
