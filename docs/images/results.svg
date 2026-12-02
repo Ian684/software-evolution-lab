@@ -1,0 +1,49 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='860' height='420' viewBox='0 0 860 420' role='img'>
+<rect width='860' height='420' rx='12' fill='#fcfcfb' stroke='#e6e5e1'/>
+<text x='24.0' y='36.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='19' fill='#0b0b0b' text-anchor='start' font-weight='600'>Held-out weighted tardiness by environment (lower is better)</text>
+<text x='24.0' y='58.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='13' fill='#52514e' text-anchor='start' font-weight='400'>Mean over 5 seeds (11, 23, 47, 89, 684). Held-out workloads were never used for selection.</text>
+<text x='24.0' y='404.0' font-family='Cascadia Mono, Consolas, monospace' font-size='11' fill='#8a8984' text-anchor='start' font-weight='400'>Source: python -m software_evolution_lab experiment examples/dataset.json examples/fixed.json --seeds 11,23,47,89,684 --…</text>
+<line x1='90' y1='350.0' x2='830' y2='350.0' stroke='#8a8984'/>
+<text x='82.0' y='354.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11' fill='#8a8984' text-anchor='end' font-weight='400'>0</text>
+<line x1='90' y1='314.8' x2='830' y2='314.8' stroke='#e6e5e1'/>
+<text x='82.0' y='318.8' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11' fill='#8a8984' text-anchor='end' font-weight='400'>250</text>
+<line x1='90' y1='279.6' x2='830' y2='279.6' stroke='#e6e5e1'/>
+<text x='82.0' y='283.6' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11' fill='#8a8984' text-anchor='end' font-weight='400'>500</text>
+<line x1='90' y1='244.5' x2='830' y2='244.5' stroke='#e6e5e1'/>
+<text x='82.0' y='248.5' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11' fill='#8a8984' text-anchor='end' font-weight='400'>750</text>
+<line x1='90' y1='209.3' x2='830' y2='209.3' stroke='#e6e5e1'/>
+<text x='82.0' y='213.3' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11' fill='#8a8984' text-anchor='end' font-weight='400'>1000</text>
+<line x1='90' y1='174.1' x2='830' y2='174.1' stroke='#e6e5e1'/>
+<text x='82.0' y='178.1' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11' fill='#8a8984' text-anchor='end' font-weight='400'>1250</text>
+<line x1='90' y1='138.9' x2='830' y2='138.9' stroke='#e6e5e1'/>
+<text x='82.0' y='142.9' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11' fill='#8a8984' text-anchor='end' font-weight='400'>1500</text>
+<line x1='90' y1='103.7' x2='830' y2='103.7' stroke='#e6e5e1'/>
+<text x='82.0' y='107.7' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11' fill='#8a8984' text-anchor='end' font-weight='400'>1750</text>
+<path d='M138.33333333333331,350 V306.5752884886012 Q138.33333333333331,302.5752884886012 142.33333333333331,302.5752884886012 H182.33333333333331 Q186.33333333333331,302.5752884886012 186.33333333333331,306.5752884886012 V350 Z' fill='#2a78d6'><title>steady / evolve: 337</title></path>
+<text x='162.3' y='296.6' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>337</text>
+<path d='M190.33333333333331,350 V324.8978328173375 Q190.33333333333331,320.8978328173375 194.33333333333331,320.8978328173375 H234.33333333333331 Q238.33333333333331,320.8978328173375 238.33333333333331,324.8978328173375 V350 Z' fill='#eb6834'><title>steady / random: 207</title></path>
+<text x='214.3' y='314.9' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>207</text>
+<path d='M242.33333333333331,350 V300.80551646495917 Q242.33333333333331,296.80551646495917 246.33333333333331,296.80551646495917 H286.3333333333333 Q290.3333333333333,296.80551646495917 290.3333333333333,300.80551646495917 V350 Z' fill='#1baf7a'><title>steady / frozen: 378</title></path>
+<text x='266.3' y='290.8' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>378</text>
+<text x='213.3' y='370.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='13' fill='#0b0b0b' text-anchor='middle' font-weight='600'>steady</text>
+<path d='M384.99999999999994,350 V281.5823247959471 Q384.99999999999994,277.5823247959471 388.99999999999994,277.5823247959471 H428.99999999999994 Q432.99999999999994,277.5823247959471 432.99999999999994,281.5823247959471 V350 Z' fill='#2a78d6'><title>burst / evolve: 515</title></path>
+<text x='409.0' y='271.6' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>515</text>
+<path d='M436.99999999999994,350 V221.43596960315227 Q436.99999999999994,217.43596960315227 440.99999999999994,217.43596960315227 H480.99999999999994 Q484.99999999999994,217.43596960315227 484.99999999999994,221.43596960315227 V350 Z' fill='#eb6834'><title>burst / random: 942</title></path>
+<text x='461.0' y='211.4' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>942</text>
+<path d='M488.99999999999994,350 V277.7264283703912 Q488.99999999999994,273.7264283703912 492.99999999999994,273.7264283703912 H533.0 Q537.0,273.7264283703912 537.0,277.7264283703912 V350 Z' fill='#1baf7a'><title>burst / frozen: 542</title></path>
+<text x='513.0' y='267.7' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>542</text>
+<text x='460.0' y='370.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='13' fill='#0b0b0b' text-anchor='middle' font-weight='600'>burst</text>
+<path d='M631.6666666666666,350 V175.84069800168874 Q631.6666666666666,171.84069800168874 635.6666666666666,171.84069800168874 H675.6666666666666 Q679.6666666666666,171.84069800168874 679.6666666666666,175.84069800168874 V350 Z' fill='#2a78d6'><title>urgent / evolve: 1266</title></path>
+<text x='655.7' y='165.8' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>1266</text>
+<path d='M683.6666666666666,350 V126.72727272727275 Q683.6666666666666,122.72727272727275 687.6666666666666,122.72727272727275 H727.6666666666666 Q731.6666666666666,122.72727272727275 731.6666666666666,126.72727272727275 V350 Z' fill='#eb6834'><title>urgent / random: 1615</title></path>
+<text x='707.7' y='116.7' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>1615</text>
+<path d='M735.6666666666666,350 V172.6039966225725 Q735.6666666666666,168.6039966225725 739.6666666666666,168.6039966225725 H779.6666666666666 Q783.6666666666666,168.6039966225725 783.6666666666666,172.6039966225725 V350 Z' fill='#1baf7a'><title>urgent / frozen: 1289</title></path>
+<text x='759.7' y='162.6' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='11.5' fill='#52514e' text-anchor='middle' font-weight='400'>1289</text>
+<text x='706.7' y='370.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='13' fill='#0b0b0b' text-anchor='middle' font-weight='600'>urgent</text>
+<rect x='470' y='66' width='12' height='12' rx='3' fill='#2a78d6'/>
+<text x='488.0' y='76.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='12' fill='#52514e' text-anchor='start' font-weight='400'>evolve</text>
+<rect x='542' y='66' width='12' height='12' rx='3' fill='#eb6834'/>
+<text x='560.0' y='76.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='12' fill='#52514e' text-anchor='start' font-weight='400'>random</text>
+<rect x='614' y='66' width='12' height='12' rx='3' fill='#1baf7a'/>
+<text x='632.0' y='76.0' font-family='Segoe UI, -apple-system, Helvetica, Arial, sans-serif' font-size='12' fill='#52514e' text-anchor='start' font-weight='400'>frozen</text>
+</svg>
