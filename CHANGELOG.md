@@ -35,3 +35,10 @@
   deterministic run counters, champions, held-out results, and paired outcomes.
 - Record actual Studio browser checks, final benchmark observations, and
   remaining acceptance/hosted-CI limitations.
+
+## Windows CLI compatibility
+
+- Handle `EPIPE` and Windows closed-pipe errors 109/232 as clean output
+  termination while preserving failure for unrelated stdout I/O errors.
+- Keep the broken-pipe subprocess regression strict and expose captured child
+  stderr when it fails.

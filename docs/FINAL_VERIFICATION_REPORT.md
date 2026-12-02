@@ -3,11 +3,12 @@
 ## Outcome and scope
 
 The Phase 3 baseline on the Phase 2 merge commit (`663957d`) passed 31
-unittest methods. The final acceptance matrix covers every ID A001–A131:
-**130 Verified, 0 Partial, 1 Open**. A127 remains Open because the hosted
-workflow did not start jobs at the corrective commit. The single corrective
-PR is #3, commit `332a543ba7d8ec223bcdab66bdaa01a191e7bf0e`; no pending or
-approval-gated workflow is counted as a pass.
+unittest methods. At Phase 3 close, the matrix covered every ID A001–A131
+with **130 Verified, 0 Partial, 1 Open**. After the Windows CLI hotfix
+regression was found, the current evidence status is **129 Verified,
+1 Partial, 1 Open**: A119 awaits hosted Windows confirmation and A127 awaits
+hosted CI. The Phase 3 corrective PR was #3; no pending or approval-gated
+workflow is counted as a pass.
 
 The verification revisited previously Verified items, added targeted strict
 input, VM/scheduler, evolution lifecycle, experimental-separation, CLI,
@@ -131,3 +132,36 @@ deletion setting were read back and preserved.
 - `README.md`, `CHANGELOG.md`, `docs/IMPLEMENTATION_REPORT.md`,
   `docs/BENCHMARK.md`: final verification status and observations.
 - `docs/FINAL_VERIFICATION_REPORT.md`: this evidence summary.
+
+## Windows broken-pipe compatibility hotfix
+
+The subsequent main CI run `46911982253` at
+`3c99c96110b099e2bcb7e34076a8626f40379d5f` passed all four Ubuntu/macOS jobs
+and failed Windows Python 3.10 and 3.13 in
+`test_cli_broken_pipe_is_clean` (`returncode` was 2, expected 0). That test
+captured the child stderr but did not include it in the assertion, so the run
+does **not** reveal the exact Windows exception or native error code. The
+diagnostic assertion now includes captured stderr on failure.
+
+The CLI previously treated only `BrokenPipeError` as a clean pipe closure;
+other `OSError` values from stdout `reconfigure`, `write`, or `flush` returned
+2. The hotfix recognizes standard `errno.EPIPE` and Windows pipe errors
+`ERROR_BROKEN_PIPE` (109) and `ERROR_NO_DATA` (232), and applies the same
+classification during stdout close. The targeted regression simulates
+Windows `OSError(errno=EINVAL/22, winerror=232)` at each output stage and
+verifies that unrelated `EINVAL` and `EIO` errors still return 2. This
+identifies the Windows error condition covered by the fix, but does not claim
+that `winerror=232` was observed in the original run.
+
+Local final verification after the hotfix: `python -m unittest discover -v`
+ran 61 tests successfully; `compileall`, immutable SHA-256 verification,
+golden regeneration (200 VM, 100 dispatch, 16 RNG), and `git diff --check`
+passed. No immutable fixtures or experiment evidence changed.
+
+Hotfix branch CI runs `46913369976` (push) and `46913390199`
+(pull_request) at `ee338a1e1668b6a561ab3916c72b854bc7f6a98f` are both
+`action_required`, with zero jobs and no logs. The Actions permissions API
+returned HTTP 403 (`Resource not accessible by integration`); no extra
+permission was requested. Thus the six hosted environments could not verify
+the fix. A119 is Partial and A127 Open until the existing PR workflow can run;
+the current matrix is 129 Verified, one Partial, and one Open.
