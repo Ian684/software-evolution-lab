@@ -1,0 +1,1 @@
+Read AGENTS.md in full and follow docs/SPEC.md, docs/ACCEPTANCE.md and docs/EXPERIMENT_PLAN.md. Work only in this repository. Preserve immutable inputs, implement actual features and independent verification, run tests, document observed results. One branch and PR; never self-merge, push main, create releases/tags, request extra permissions, or fabricate evidence.
