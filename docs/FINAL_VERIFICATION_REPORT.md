@@ -139,19 +139,34 @@ The subsequent main CI run `46911982253` at
 `3c99c96110b099e2bcb7e34076a8626f40379d5f` passed all four Ubuntu/macOS jobs
 and failed Windows Python 3.10 and 3.13 in
 `test_cli_broken_pipe_is_clean` (`returncode` was 2, expected 0). That test
-captured the child stderr but did not include it in the assertion, so the run
-does **not** reveal the exact Windows exception or native error code. The
-diagnostic assertion now includes captured stderr on failure.
+captured the child stderr but did not include it in the assertion. A later
+main run, `46914130324` at
+`f8a18f4c122af817f93af97ab82c5d727185e473`, again failed both Windows jobs;
+the supplied failure output confirms `OSError: [Errno 22] Invalid argument`
+with no `winerror` attribute. The diagnostic assertion includes captured
+stderr on failure.
 
 The CLI previously treated only `BrokenPipeError` as a clean pipe closure;
 other `OSError` values from stdout `reconfigure`, `write`, or `flush` returned
 2. The hotfix recognizes standard `errno.EPIPE` and Windows pipe errors
-`ERROR_BROKEN_PIPE` (109) and `ERROR_NO_DATA` (232), and applies the same
-classification during stdout close. The targeted regression simulates
-Windows `OSError(errno=EINVAL/22, winerror=232)` at each output stage and
-verifies that unrelated `EINVAL` and `EIO` errors still return 2. This
-identifies the Windows error condition covered by the fix, but does not claim
-that `winerror=232` was observed in the original run.
+`ERROR_BROKEN_PIPE` (109) and `ERROR_NO_DATA` (232). The latest correction
+handles the confirmed CRT `EINVAL` only inside stdout `_write`; on Windows it
+checks `GetFileType` and accepts the error only if stdout is a pipe. The test
+covers `EINVAL` without `winerror`, rejects the same error when stdout is not
+a pipe, and preserves failures for unrelated I/O errors and input operations.
+After a confirmed pipe error, stdout's descriptor is redirected to
+`os.devnull` to prevent interpreter-shutdown re-flush.
+
+The latest correction has not been verified by hosted CI. Its push workflow
+run `46915256489` at `c5afdf1bd38ee794a498d5edbcd7040e435c7704` completed
+`action_required` with zero jobs; `gh pr checks 5` reports no checks. The
+Actions integration permissions inspection previously returned HTTP 403, and
+no additional permissions were requested. Run `46914130324` failed Windows
+3.10/3.13 before this correction; all four Ubuntu/macOS jobs passed. Locally,
+`python -m unittest discover -v` passed all 61 tests; `compileall`, immutable
+SHA-256 verification, golden regeneration (200 VM, 100 dispatch, 16 RNG),
+and `git diff --check` also passed. The six hosted environments remain
+unverified.
 
 Local final verification after the hotfix: `python -m unittest discover -v`
 ran 61 tests successfully; `compileall`, immutable SHA-256 verification,
@@ -159,9 +174,8 @@ golden regeneration (200 VM, 100 dispatch, 16 RNG), and `git diff --check`
 passed. No immutable fixtures or experiment evidence changed.
 
 Hotfix branch CI runs `46913369976` (push) and `46913390199`
-(pull_request) at `ee338a1e1668b6a561ab3916c72b854bc7f6a98f` are both
-`action_required`, with zero jobs and no logs. The Actions permissions API
-returned HTTP 403 (`Resource not accessible by integration`); no extra
-permission was requested. Thus the six hosted environments could not verify
-the fix. A119 is Partial and A127 Open until the existing PR workflow can run;
-the current matrix is 129 Verified, one Partial, and one Open.
+(pull_request) at `ee338a1e1668b6a561ab3916c72b854bc7f6a98f` were also
+`action_required`, with zero jobs and no logs. The current final hotfix is on
+PR #5 (`copilot/windows-broken-pipe-einval`); it remains open for owner review.
+A119 is Partial and A127 Open; the matrix remains 129 Verified, one Partial,
+and one Open.
