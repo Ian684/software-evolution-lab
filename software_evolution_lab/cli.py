@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import sys
 from typing import Any
@@ -21,6 +22,10 @@ from .core import (
     validate_workload,
 )
 from .reporting import render, render_studio
+
+
+_WINDOWS_ERROR_BROKEN_PIPE = 109
+_WINDOWS_ERROR_NO_DATA = 232
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -108,6 +113,11 @@ def _write(text: str) -> None:
     sys.stdout.flush()
 
 
+def _is_broken_pipe_error(exc: OSError) -> bool:
+    return exc.errno == errno.EPIPE or getattr(exc, "winerror", None) in (
+        _WINDOWS_ERROR_BROKEN_PIPE, _WINDOWS_ERROR_NO_DATA)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     try:
@@ -141,16 +151,18 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         _write(output)
         return 0
-    except BrokenPipeError:
+    except OSError as exc:
+        if not _is_broken_pipe_error(exc):
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         try:
             sys.stdout.close()
-        except OSError:
-            pass
+        except OSError as close_error:
+            if not _is_broken_pipe_error(close_error):
+                print(f"error: {close_error}", file=sys.stderr)
+                return 2
         return 0
     except LabError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    except OSError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
