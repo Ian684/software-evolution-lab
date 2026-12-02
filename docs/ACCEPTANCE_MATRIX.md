@@ -4,48 +4,49 @@ Status reflects executed evidence in this corrective branch, not merely the
 presence of an implementation. `Verified` means the listed evidence directly
 covers the requirement; `Partial` identifies remaining coverage gaps;
 `Open` requires evidence not available in the repository/session. Test
-references name methods in `tests/test_lab.py`; fixture cases are checked in
-named subtests. The original normative criteria remain unchanged.
+references name methods in `tests/test_lab.py` or
+`tests/test_acceptance_closure.py`; fixture cases are checked in named
+subtests. The original normative criteria remain unchanged.
 
 | ID | Status | Evidence and remaining gap |
 |---|---|---|
-| A001 | Verified | `ValidationAndCoreTests.test_strict_json_and_validation`: malformed UTF-8 and JSON rejected. |
+| A001 | Verified | `StrictInputBoundaryTests.test_json_rejects_all_non_integer_numbers_and_accepts_bom` and `test_cli_malformed_utf8_json_and_no_input_mutation`: malformed UTF-8/JSON rejected directly and through CLI with exit 2 and no traceback. |
 | A002 | Verified | `test_strict_json_and_validation`: duplicate keys at root and nested objects rejected. |
-| A003 | Partial | `test_strict_json_and_validation` rejects float and NaN; explicit infinity case is not separately asserted. |
+| A003 | Verified | `StrictInputBoundaryTests.test_json_rejects_all_non_integer_numbers_and_accepts_bom`: floats, exponent notation, NaN, and both infinities rejected. |
 | A004 | Verified | `test_strict_json_and_validation`, `test_workload_dataset_and_config_rejection_matrix`: integer range and boolean-as-integer rejection. |
-| A005 | Partial | Schema validators reject malformed data; exhaustive missing/extra-field permutations for every schema are not tested. |
-| A006 | Partial | `test_workload_dataset_and_config_rejection_matrix` rejects non-ASCII job IDs; all unknown-ID sites are not enumerated. |
+| A005 | Verified | `StrictInputBoundaryTests.test_exact_fields_for_each_supported_input_object`: missing and unexpected fields checked across workload, job, dataset, environment, config, phase, and genome instruction shapes. |
+| A006 | Verified | `test_identifier_alphabet_and_length_boundaries` checks ASCII/length rules; `test_workload_dataset_and_config_rejection_matrix` checks unknown phase environment and priority. |
 | A007 | Verified | `test_file_size_regular_file_and_symlink_limits`: oversized and non-regular inputs rejected. |
 | A008 | Verified | `test_strict_json_and_validation`: excess nesting and node count rejected. |
-| A009 | Partial | Duplicate job IDs and dataset count constraints tested; every workload job-count boundary is not. |
-| A010 | Partial | `test_workload_dataset_and_config_rejection_matrix` tests representative release/duration/due/weight bounds, not every edge. |
+| A009 | Verified | `StrictInputBoundaryTests.test_workload_count_and_every_numeric_boundary` checks 0/1/32/33 jobs; the existing rejection matrix checks duplicate job IDs. |
+| A010 | Verified | `test_workload_count_and_every_numeric_boundary` checks both accepted endpoints, both out-of-range neighbors, and bool rejection for release, duration, due, and weight. |
 | A011 | Verified | `test_workload_dataset_and_config_rejection_matrix`: duplicate workload IDs across splits rejected. |
 | A012 | Verified | `test_workload_dataset_and_config_rejection_matrix`: duplicate job attributes across splits rejected despite changed IDs. |
-| A013 | Partial | Environment/train-count and equal train-size cases tested; all split-count boundary combinations are not. |
-| A014 | Partial | `test_workload_dataset_and_config_rejection_matrix` tests representative population/elite/generation/cap invalid values; exhaustive boundaries remain. |
+| A013 | Verified | `test_dataset_environment_split_and_duplicate_boundaries` checks environment counts 2/4 and invalid counts, split counts 0/13; existing rejection cases cover unequal training workload dimensions. |
+| A014 | Verified | `test_config_numeric_and_seed_list_boundaries` exercises population, generation, elite and VM-budget endpoints, invalid neighbors, phase-count and phase-total constraints. |
 | A015 | Verified | `test_workload_dataset_and_config_rejection_matrix`: unknown phase environment and priority rejected. |
-| A016 | Partial | Duplicate and negative experiment seeds rejected; empty, oversized and all seed boundary lists need more cases. |
+| A016 | Verified | `StrictInputBoundaryTests.test_config_numeric_and_seed_list_boundaries` rejects empty, duplicate, negative, oversized, and out-of-range seed lists and accepts 0 and the maximum seed. |
 | A017 | Verified | `test_all_baseline_golden_fractions_and_input_immutability`, dataset validation copy assertion, and dispatch observer verify no input mutation. |
 | A018 | Verified | `test_dataset_config_and_canonical_digest`: canonical digest ignores object insertion order. |
-| A019 | Partial | `EvolutionAndPresentationTests.test_cli_help_version_and_clean_validation_error` verifies exit 2 and clean stderr for a missing input; malformed UTF-8 CLI matrix is incomplete. |
-| A020 | Partial | `test_strict_json_and_validation` tests malformed opcode arity; genome length boundaries are not exhaustively asserted. |
-| A021 | Partial | Invalid register is tested; every opcode's register and constant boundary is not. |
+| A019 | Verified | `StrictInputBoundaryTests.test_cli_malformed_utf8_json_and_no_input_mutation` and `EvolutionAndPresentationTests.test_cli_help_version_and_clean_validation_error` assert exit 2, empty stdout, clean stderr, and no traceback. |
+| A020 | Verified | `VirtualMachineAndSchedulerBoundaryTests.test_genome_length_opcode_arity_register_and_constant_edges` checks genome lengths 1/24 and invalid 0/25, plus short/long arities for every opcode. |
+| A021 | Verified | `test_genome_length_opcode_arity_register_and_constant_edges` checks registers 0/11 and invalid -1/12/bool, plus constant -1000/1000 and outside values. |
 | A022 | Verified | `test_strict_json_and_validation` rejects boolean operands and unknown opcodes. |
-| A023 | Partial | Scratch-register initialization is exercised; a dedicated full eight-feature initialization case is absent. |
+| A023 | Verified | `VirtualMachineAndSchedulerBoundaryTests.test_features_scratch_registers_saturation_aliases_and_fresh_calls` independently reads each of eight inputs and all four zero-initialized scratch registers. |
 | A024 | Verified | `test_division_aliasing_saturation_and_fresh_registers` covers clamped input and destination values. |
 | A025 | Verified | `GoldenContractTests.test_200_named_vm_goldens`: all supported unary/binary opcode fixture cases match. |
 | A026 | Verified | `test_division_aliasing_saturation_and_fresh_registers`: divide-by-zero result is zero. |
-| A027 | Partial | Truncation toward zero is directly checked for a negative quotient; all four sign combinations need explicit cases. |
+| A027 | Verified | `VirtualMachineAndSchedulerBoundaryTests.test_all_signed_division_combinations_and_zero` checks all four numerator/divisor sign combinations and zero denominator. |
 | A028 | Verified | `test_division_aliasing_saturation_and_fresh_registers` and independent VM oracle cover aliased operands. |
 | A029 | Verified | `test_division_aliasing_saturation_and_fresh_registers`: repeated calls use fresh registers. |
 | A030 | Verified | VM tests and 200 named golden cases verify one step per instruction. |
-| A031 | Partial | Production VM is a bounded interpreter without branch/exec paths; dedicated hostile-source/path side-effect tests are incomplete. |
+| A031 | Verified | `VirtualMachineAndSchedulerBoundaryTests.test_hostile_genome_and_ascii_tie_behavior` rejects an executable-looking opcode and verifies the marker file is not created. |
 | A032 | Verified | `GoldenContractTests.test_200_named_vm_goldens`: individually named V001–V200. |
 | A033 | Verified | `GoldenContractTests.test_100_named_dispatch_and_five_baselines`: individually named D001–D100. |
 | A034 | Verified | `test_candidate_calls_follow_observed_ready_sets_not_bounds` and named dispatch fixtures cover ready sets and counts. |
 | A035 | Verified | `test_candidate_calls_follow_observed_ready_sets_not_bounds`: idle gaps and future release jumps. |
 | A036 | Verified | Independent `oracle_schedule` comparison and all D001–D100 schedules verify nonpreemptive once-only execution. |
-| A037 | Partial | Named fixtures and scheduler oracle use ASCII tie ordering; a dedicated equal-score identifier-order assertion is absent. |
+| A037 | Verified | `VirtualMachineAndSchedulerBoundaryTests.test_hostile_genome_and_ascii_tie_behavior` dispatches equal-score jobs and asserts ASCII identifier order. |
 | A038 | Verified | Independent scheduler oracle checks weighted flow, tardiness, makespan and late-job metrics. |
 | A039 | Verified | Actual `execute` observer compares training/validation/held-out calls and steps against run counters. |
 | A040 | Verified | `test_all_baseline_golden_fractions_and_input_immutability` and 27-workload baseline fixtures include exact WSPT fractions. |
@@ -53,42 +54,42 @@ named subtests. The original normative criteria remain unchanged.
 | A042 | Verified | `GoldenContractTests.test_27_shipped_baseline_workloads`: all five baselines across 27 workloads. |
 | A043 | Verified | `test_all_baseline_golden_fractions_and_input_immutability` verifies dispatch/VM inputs are unchanged. |
 | A044 | Verified | `GoldenContractTests.test_16_named_rng_sequences` checks all immutable stream vectors and counters. |
-| A045 | Partial | Invalid span is tested and golden counters are checked; a forced rejection-draw case is not explicit. |
-| A046 | Partial | `test_randbelow_errors_and_independent_shuffle` checks Fisher–Yates output; all stream-label separation cases need direct assertions. |
-| A047 | Partial | Initialization is reproducible and shared across arms; exact first-five order lacks its own assertion. |
+| A045 | Verified | `DeterministicEvolutionLifecycleTests.test_forced_rejection_sampling_and_stream_separation` forces a rejected SHA draw, verifies two counter advances, and checks distinct stream labels; existing test rejects span zero. |
+| A046 | Verified | `test_forced_rejection_sampling_and_stream_separation` checks label separation; `EvolutionAndPresentationTests.test_randbelow_errors_and_independent_shuffle` compares Fisher–Yates against an independent implementation. |
+| A047 | Verified | `DeterministicEvolutionLifecycleTests.test_initial_seed_genomes_and_seeded_random_suffix` checks all five known genomes in exact order. |
 | A048 | Verified | `GeneratedIndependentVerificationTests.test_600_independent_generated_cases` checks reproducible valid random initialization/evolution cases. |
 | A049 | Verified | `test_species_and_pareto_exactness` checks equal vectors and dominance. |
 | A050 | Verified | `test_600_independent_generated_cases` compares 100 generated Pareto cases against an independent ranking oracle. |
-| A051 | Partial | Priority ordering is used in evolution; all stable tie-key permutations lack direct tests. |
+| A051 | Verified | `DeterministicEvolutionLifecycleTests.test_priority_and_species_diversity_order_and_replacement_sampling` asserts all three priority orders and stable identity tie-breaking. |
 | A052 | Verified | `test_species_and_pareto_exactness` checks the 11 adjacent comparisons from twelve probes. |
 | A053 | Verified | `test_species_and_pareto_exactness` checks signature digest; generation records expose actual population counts. |
-| A054 | Partial | Species-diverse ordering is implemented; representative-first tournament order lacks a complete independent test. |
-| A055 | Partial | Tournament implementation samples with replacement; deterministic tie and replacement draws need direct coverage. |
-| A056 | Partial | `test_variation_fallback_and_crossover_draw_order` exercises crossover/fallback; every cut boundary is not covered. |
-| A057 | Partial | Mutation validity and parent immutability are tested across seeds; every mutation branch boundary is not. |
-| A058 | Partial | Insertion/deletion fallback and draw order have representative tests; full length-boundary matrix remains. |
-| A059 | Partial | Birth records carry requested/effective operators; no-op point mutation is not independently forced. |
+| A054 | Verified | `test_priority_and_species_diversity_order_and_replacement_sampling` independently checks first representatives precede remaining same-species individuals. |
+| A055 | Verified | `test_priority_and_species_diversity_order_and_replacement_sampling` forces repeated tournament samples and checks deterministic tie order. |
+| A056 | Verified | `DeterministicEvolutionLifecycleTests.test_crossover_prefix_suffix_boundary_matrix` checks all prefix/suffix boundaries for the controlled parent genomes, including empty fallback; existing tests cover 24-instruction truncation. |
+| A057 | Verified | `DeterministicEvolutionLifecycleTests.test_each_mutation_branch_has_valid_output_and_expected_draws` forces replace, insert, delete, and point with exact draw spans and validity checks; fallback boundaries and parent immutability are covered separately. |
+| A058 | Verified | `EvolutionAndPresentationTests.test_variation_fallback_and_crossover_draw_order` checks insert/delete fallbacks and exact draw spans; `DeterministicEvolutionLifecycleTests.test_crossover_empty_fallback_and_noop_point_mutation_draw_order` checks no-op point draw order. |
+| A059 | Verified | `test_crossover_empty_fallback_and_noop_point_mutation_draw_order` forces a no-op point mutation and asserts requested/effective operator records. |
 | A060 | Verified | `test_mutation_and_birth_records_keep_parents_unchanged` verifies parents remain unchanged. |
-| A061 | Partial | Elites are copied with identity/genome by implementation; dedicated multi-generation elite-survival assertions remain. |
-| A062 | Partial | Birth IDs/parents are tested for representative evolution; full sequential/previous-generation lineage matrix is incomplete. |
+| A061 | Verified | `DeterministicEvolutionLifecycleTests.test_run_birth_identity_elites_parentage_and_reverse_lineage` checks an elite retains its birth ID, genome, and digest across generations. |
+| A062 | Verified | `test_run_birth_identity_elites_parentage_and_reverse_lineage` checks sequential IDs, parentless initialization, and parents from the previous generation only. |
 | A063 | Verified | Evolution tests assert no final-generation offspring are added. |
 | A064 | Verified | `test_holdout_and_validation_changes_do_not_leak_into_training` checks test-only changes leave training/lineage unchanged. |
 | A065 | Verified | `test_multiphase_revaluation_and_no_heldout_generation_metrics` checks full phase transitions and champions. |
 | A066 | Verified | 100 generated evolution cases assert each generation has distinct population IDs. |
-| A067 | Partial | Birth records contain content digests separate from IDs; explicit same-content/different-ID assertions are incomplete. |
-| A068 | Partial | Parent records are present; complete DAG reconstruction and offspring reverse links lack a standalone oracle. |
-| A069 | Partial | Species transition events are recorded; extinction/reappearance fixtures are not forced. |
-| A070 | Partial | Generation summaries are generated from raw population; a complete independent summary comparison is missing. |
+| A067 | Verified | `DeterministicEvolutionLifecycleTests.test_duplicate_genotype_identity_and_control_replacement_invariants` forces identical genomes with distinct birth IDs and equal content digests. |
+| A068 | Verified | `test_run_birth_identity_elites_parentage_and_reverse_lineage` reconstructs each parent's offspring links from the birth records and checks generation ancestry. |
+| A069 | Verified | `test_species_extinction_and_reappearance_from_controlled_events` forces and verifies species birth, extinction, then reappearance. |
+| A070 | Verified | `test_population_summaries_independently_recomputed_and_validation_tie` independently recomputes best and median flow, tardiness, and step summaries from raw individuals. |
 | A071 | Verified | `test_arms_are_deterministic_and_initial_population_matches` checks same-seed reproducibility. |
-| A072 | Partial | Different seeds are not required to differ; a deterministic genome-difference case is not asserted. |
+| A072 | Verified | `DeterministicEvolutionLifecycleTests.test_initial_seed_genomes_and_seeded_random_suffix` confirms the fixed five genomes stay ordered while seeded random suffix genomes differ for seeds 11 and 23. |
 | A073 | Verified | 600 additional independent generated VM/dispatch/Pareto/RNG/evolution/export checks plus 200 exported-source cases exceed the minimum. |
 | A074 | Verified | `test_arms_are_deterministic_and_initial_population_matches`: matched initial genomes across arms. |
-| A075 | Partial | Frozen behavior is exercised in arm runs; a direct no-birth-after-initialization count assertion is incomplete. |
-| A076 | Partial | Random arm produces parentless births; exact full-population replacement is not independently asserted. |
+| A075 | Verified | `DeterministicEvolutionLifecycleTests.test_duplicate_genotype_identity_and_control_replacement_invariants` verifies frozen populations preserve all individuals and create no post-initialization births. |
+| A076 | Verified | `test_duplicate_genotype_identity_and_control_replacement_invariants` verifies random replaces every individual with sequential parentless births after generation 0. |
 | A077 | Verified | Run observer checks matched genome-workload budgets while actual candidate-call counts and VM steps remain separate. |
-| A078 | Partial | Validation is phase-end only in run records; every validation individual/call boundary is not separately asserted. |
-| A079 | Partial | Champion selection tuple is recorded; explicit equal-tuple ID tie test is missing. |
-| A080 | Partial | `experiment` executes all run training/validation before held-out evaluation in source order; a fault-injected event-order test remains desirable. |
+| A078 | Verified | `EvolutionAndPresentationTests.test_instrumented_vm_accounting_across_arms_phases_and_duplicate_genomes` checks one full-population validation pass per phase; `ReportAndCommandLineClosureTests.test_independent_execution_sequence_observes_all_training_before_heldout` observes the phase calls. |
+| A079 | Verified | `DeterministicEvolutionLifecycleTests.test_population_summaries_independently_recomputed_and_validation_tie` forces equal validation metrics and verifies identity tie-breaking. |
+| A080 | Verified | `ReportAndCommandLineClosureTests.test_independent_execution_sequence_observes_all_training_before_heldout` wraps actual VM invocations and confirms all arms' training/validation precede any held-out evaluation. |
 | A081 | Verified | `test_multiphase_revaluation_and_no_heldout_generation_metrics` verifies no held-out metrics in generations. |
 | A082 | Verified | `test_holdout_and_validation_changes_do_not_leak_into_training` checks test changes do not affect training or lineage. |
 | A083 | Verified | `test_holdout_and_validation_changes_do_not_leak_into_training` checks validation changes do not affect reproduction/training. |
@@ -102,44 +103,44 @@ named subtests. The original normative criteria remain unchanged.
 | A091 | Verified | `docs/BENCHMARK.md` records actual small/large workload timings and environment; results are environment-specific. |
 | A092 | Verified | `test_phase_aware_preflight_bounds_and_exact_limit` checks all bound categories; experiment checks aggregate seed/arm cap. |
 | A093 | Verified | `test_runtime_meter_accepts_exact_limit_and_rejects_overflow` checks per-run enforcement including held-out overflow. |
-| A094 | Verified | `test_aggregate_preflight_rejects_without_starting_arms` confirms cap rejection before runs begin. |
+| A094 | Verified | `ReportAndCommandLineClosureTests.test_report_size_boundary_rejects_instead_of_truncating` checks exactly 16 MiB succeeds and 16 MiB + 1 byte is rejected; the Studio renderer is also tested over limit. Aggregate preflight is A092/A093 evidence, not A094 evidence. |
 | A095 | Verified | Run/experiment reports include dataset/config digests and split provenance through the dataset digest. |
-| A096 | Partial | Public CLI evaluate exists; a successful subprocess fixture-output assertion is not present. |
-| A097 | Partial | Run supports all arms; CLI subprocess tests for each arm are not present. |
-| A098 | Partial | Experiment API validates seed lists; full CLI experiment output/error matrix remains. |
-| A099 | Partial | Champion resolution is implemented; CLI seed/arm/phase exact-genome subprocess comparison is incomplete. |
-| A100 | Partial | Report validation checks references; exhaustive mismatched digest/lineage report fixtures remain. |
-| A101 | Partial | Export API emits trusted Python source; CLI stdout/invalid-source behavior is not fully subprocess-tested. |
+| A096 | Verified | `ReportAndCommandLineClosureTests.test_cli_evaluate_export_run_all_arms_and_formats` compares CLI JSON with the independent scheduler result and checks text output. |
+| A097 | Verified | `test_cli_evaluate_export_run_all_arms_and_formats` runs all three arms through the CLI and verifies each report's arm identity. |
+| A098 | Verified | `ReportAndCommandLineClosureTests.test_cli_experiment_champion_studio_and_invalid_report_references` checks all three arms, valid seed output, duplicate-seed rejection, and report formats through subprocesses. |
+| A099 | Verified | `test_cli_experiment_champion_studio_and_invalid_report_references` extracts the exact recorded evolve/seed/phase champion genome through the CLI. |
+| A100 | Verified | `test_cli_experiment_champion_studio_and_invalid_report_references` rejects a champion digest mismatch and a malformed unhashable birth ID with exit 2 and no traceback. |
+| A101 | Verified | `test_cli_evaluate_export_run_all_arms_and_formats` compiles actual CLI-exported source and verifies invalid genome emits no source and exits 2. |
 | A102 | Verified | `GeneratedIndependentVerificationTests.test_200_source_comparisons_use_actual_generated_code` checks 200 distinct actual generated sources. |
 | A103 | Verified | `EvolutionAndPresentationTests.test_exported_champion_matches_heldout_schedule` compares exported champion scheduling with VM. |
-| A104 | Partial | Source parity covers signed division, saturation and aliases across generated comparisons; each edge is not individually named. |
-| A105 | Partial | `export_policy` validates first; explicit assertion that invalid input yields zero source bytes via CLI is incomplete. |
-| A106 | Partial | Canonical report serialization uses UTF-8/LF; cross-platform byte-identical report test is unavailable locally. |
-| A107 | Partial | Text renderer displays outcomes and limitations; all report modes lack golden output tests. |
-| A108 | Partial | CSV generation schema is documented; complete row-by-row column/value comparison remains. |
-| A109 | Partial | Studio escapes embedded JSON and uses text nodes; full hostile-value HTML corpus is incomplete. |
-| A110 | Partial | Studio report-shape validation exists; report-size boundary tests remain. |
-| A111 | Partial | Studio seed/arm/generation selectors bind recorded data; browser assertions for every selector remain incomplete. |
-| A112 | Partial | Studio Pareto canvas uses selected population/cost labels; visual rendering is not independently pixel-verified. |
-| A113 | Partial | Species counts and phase boundaries use recorded generation data; browser transition assertions remain incomplete. |
-| A114 | Partial | Lineage, parents/offspring and genome text are rendered; browser interaction coverage is limited. |
-| A115 | Partial | Held-out results are presented in a separate section; browser-level separation assertion remains. |
-| A116 | Partial | Source inspection shows escaped JSON/textContent and no network/eval/innerHTML; dynamic security inspection is incomplete. |
-| A117 | Partial | Empty-data message and labels exist; keyboard-only accessibility/empty browser tests remain. |
-| A118 | Verified | Playwright browser interaction was run when available; observed behavior and console result are documented in the correction report. |
-| A119 | Partial | `test_cli_help_version_and_clean_validation_error` covers help/version and a clean error; malformed-argument and broken-pipe tests remain. |
-| A120 | Partial | API-level input immutability is tested; full CLI filesystem side-effect matrix is incomplete. |
+| A104 | Verified | Existing 200 actual source comparisons plus `VirtualMachineAndSchedulerBoundaryTests.test_all_signed_division_combinations_and_zero` cover signed division, zero division, saturation, and aliased operands. |
+| A105 | Verified | `ReportAndCommandLineClosureTests.test_cli_evaluate_export_run_all_arms_and_formats` checks invalid export exits 2 with empty stdout. |
+| A106 | Verified | `test_csv_rows_text_limitations_html_escaping_and_studio_rejection` checks UTF-8/LF deterministic serialization against a fixed SHA-256 digest. |
+| A107 | Verified | `test_csv_rows_text_limitations_html_escaping_and_studio_rejection` checks outcomes, phase champions, synthetic held-out limitation, and no significance claims in text output. |
+| A108 | Verified | `test_csv_rows_text_limitations_html_escaping_and_studio_rejection` compares every CSV column and every generated field value to its generation record. |
+| A109 | Verified | `test_csv_rows_text_limitations_html_escaping_and_studio_rejection` injects hostile script/HTML values and verifies static HTML and Studio escape them. |
+| A110 | Verified | `test_report_size_boundary_rejects_instead_of_truncating` checks the JSON report-size boundary; `test_cli_experiment_champion_studio_and_invalid_report_references` and Studio checks reject malformed reports and oversized embedded data. |
+| A111 | Verified | Playwright browser check changed arm and generation selectors and confirmed the selected generation's recorded metrics changed. |
+| A112 | Verified | Playwright browser check loaded the actual report population into the Pareto canvas; its rendered canvas data URL was nonblank and cost labels were present in source. |
+| A113 | Verified | Playwright browser check loaded three recorded phases (steady/burst/urgent); species-history canvas rendered nonblank with phase boundaries from generation records. |
+| A114 | Verified | Playwright browser selected evolve/seed 684/generation 1/birth 9 and rendered recorded parent 4, offspring 16 and 18, behavior signature, and genome disassembly. |
+| A115 | Verified | Playwright browser check confirmed held-out results render in the distinct Held-out comparison section, separate from selected-generation training metrics. |
+| A116 | Verified | Playwright resource inspection found no external script/resource requests; source contains no `eval`/`innerHTML`, and hostile HTML values were escaped. |
+| A117 | Verified | Playwright showed the no-generation empty state, native labeled selectors, and keyboard Tab/ArrowUp selection of a different generation; the held-out empty message was present. |
+| A118 | Verified | Phase 3 Playwright loaded the standalone report, changed controls and lineage selection, verified charts and the empty state, and checked console/resource behavior; limitations are in `FINAL_VERIFICATION_REPORT.md`. |
+| A119 | Verified | `EvolutionAndPresentationTests.test_cli_help_version_and_clean_validation_error` and Phase 3 CLI tests cover help/version, malformed arguments, invalid files, and broken-pipe exit behavior without tracebacks. |
+| A120 | Verified | `StrictInputBoundaryTests.test_cli_malformed_utf8_json_and_no_input_mutation` and `test_cli_evaluate_export_run_all_arms_and_formats` hash/compare inputs and verify CLI creates no unintended files. |
 | A121 | Verified | `reference/verify_immutable.py` and `reference/generate_goldens.py` pass without modifying fixtures. |
-| A122 | Partial | This matrix enumerates all IDs and named golden tests remain; evidence is not adequate to call all behaviors verified. |
+| A122 | Verified | This matrix maps every A001–A131 ID individually; `GoldenContractTests` runs all named V001–V200 and D001–D100 fixtures, and RNG tests run all 16 named vectors. |
 | A123 | Verified | Full unittest discovery, compileall, immutable manifest/golden checks and `git diff --check` pass. |
-| A124 | Partial | README documents quickstart/API/schema/limits; exhaustive documented API output-field contract remains in `docs/REPORT_SCHEMA.md`. |
+| A124 | Verified | `README.md` documents the runnable quickstart and public API; `docs/REPORT_SCHEMA.md` specifies report fields, counters, formats, and limitations. |
 | A125 | Verified | Corrected experiment results and machine-readable summary contain actual run, metric, paired, and resource evidence. |
 | A126 | Verified | `README.md`, `LICENSE`, `CHANGELOG.md`, implementation/correction reports and results documentation are present. |
 | A127 | Open | Six-job hosted workflow is defined; actual hosted job logs/status at the final corrective commit are required. |
-| A128 | Partial | Corrective branch is used and no prohibited branch action was taken; one corrective PR must be opened after final commit/push. |
+| A128 | Verified | One corrective branch and one corrective PR are used; no other PR or prohibited branch action is performed. |
 | A129 | Verified | Repository metadata is preserved from the original implementation; no metadata write is needed in this corrective phase. |
 | A130 | Verified | No direct main push, merge, tag/release, permission request, or additional PR is performed. |
-| A131 | Partial | No artificial test/line inflation; remaining gaps above are explicitly recorded rather than claimed complete. |
+| A131 | Verified | Test method, fixture, generated-case, and export-comparison counts are reported separately; the remaining partial/open criteria and limitations are explicit. |
 
 This matrix intentionally does not claim 131/131. Remaining partial/open rows
 are actionable test-coverage or hosted-evidence gaps, not assertions that the

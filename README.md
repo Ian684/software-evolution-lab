@@ -82,6 +82,9 @@ predeclared outcomes and measured performance are in
 `docs/EXPERIMENT_RESULTS.md` and `docs/BENCHMARK.md`.
 Phase 2 accounting corrections and per-ID evidence status are documented in
 `docs/CORRECTION_REPORT.md` and `docs/ACCEPTANCE_MATRIX.md`.
+The final verification pass, corrections to untrusted report-shape handling,
+experiment reproduction comparison, and remaining acceptance limitations are
+recorded in `docs/FINAL_VERIFICATION_REPORT.md`.
 
 Inputs are strict UTF-8 JSON (optional BOM), at most 2 MiB, with duplicate
 keys, floats, oversized integers, invalid identifiers, unexpected keys,
@@ -107,6 +110,8 @@ The tests exercise the 200 named VM cases, 100 named dispatch cases, all 16 RNG
 vectors, the 27 shipped baseline workload records, 600 independent generated
 checks, and 200 actual generated-source comparisons. Reference fixture code is
 test-only and is never imported by the production package.
+The final audit marks 130 criteria Verified and one Open pending actual hosted
+six-job CI evidence; see the verification report for exact results and scope.
 
 ## License
 

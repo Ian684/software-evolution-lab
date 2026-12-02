@@ -20,3 +20,18 @@
 - Bound training by active phase workloads and include full phase-end
   validation and every phase champion's held-out workloads in preflight.
 - Enforce per-run and aggregate VM limits at the actual VM execution boundary.
+
+## Phase 3 final acceptance verification
+
+- Add focused boundary, lifecycle, CLI, report, and experiment-order regressions
+  while retaining all Phase 2 accounting tests.
+- Script every mutation operator and exercise the crossover prefix/suffix
+  boundary matrix with deterministic draw observers.
+- Reject malformed report lineage IDs with a clean `LabError` instead of a
+  Python `TypeError`; validate the report fields Studio consumes.
+- Correct A094 evidence to test the 16 MiB report-size limit rather than
+  aggregate experiment preflight.
+- Reproduce both frozen experiment plans unchanged and compare all stored
+  deterministic run counters, champions, held-out results, and paired outcomes.
+- Record actual Studio browser checks, final benchmark observations, and
+  remaining acceptance/hosted-CI limitations.
