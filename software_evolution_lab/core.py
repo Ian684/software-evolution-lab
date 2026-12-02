@@ -7,6 +7,8 @@ import json
 import os
 import re
 import stat
+from contextlib import contextmanager
+from contextvars import ContextVar
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -27,6 +29,46 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class LabError(ValueError):
     """Expected invalid-input, resource-bound, or report-validation failure."""
+
+
+class _ExecutionMeter:
+    """Counts actual VM calls and enforces per-run and aggregate limits."""
+
+    def __init__(self, limit: int, aggregate: _ExecutionMeter | None = None):
+        self.limit = limit
+        self.aggregate = aggregate
+        self.total_steps = 0
+        self.steps_by_phase: dict[str, int] = {}
+        self.calls_by_phase: dict[str, int] = {}
+
+    def record(self, instructions: int, phase: str) -> None:
+        if self.total_steps + instructions > self.limit:
+            raise LabError(f"VM execution limit {self.limit} exceeded during {phase}")
+        if (self.aggregate is not None
+                and self.aggregate.total_steps + instructions > self.aggregate.limit):
+            raise LabError(
+                f"aggregate VM execution limit {self.aggregate.limit} exceeded during {phase}")
+        self.total_steps += instructions
+        self.steps_by_phase[phase] = self.steps_by_phase.get(phase, 0) + instructions
+        self.calls_by_phase[phase] = self.calls_by_phase.get(phase, 0) + 1
+        if self.aggregate is not None:
+            self.aggregate.record(instructions, phase)
+
+
+_ACTIVE_METER: ContextVar[tuple[_ExecutionMeter, str] | None] = ContextVar(
+    "software_evolution_lab_execution_meter", default=None)
+
+
+@contextmanager
+def _meter_phase(meter: _ExecutionMeter | None, phase: str):
+    if meter is None:
+        yield
+        return
+    token = _ACTIVE_METER.set((meter, phase))
+    try:
+        yield
+    finally:
+        _ACTIVE_METER.reset(token)
 
 
 def _integer(value: Any, name: str, low: int, high: int) -> int:
@@ -312,6 +354,9 @@ def execute(genome: Any, features: Sequence[int]) -> tuple[int, int]:
         raise LabError("features must contain exactly eight integers")
     registers = [_clamp(_integer(v, "feature", -MAX_INT, MAX_INT))
                  for v in features] + [0] * 4
+    active = _ACTIVE_METER.get()
+    if active is not None:
+        active[0].record(len(program), active[1])
     for instruction in program:
         op, destination, *args = instruction
         if op == "const":
@@ -346,7 +391,8 @@ def _features(job: dict[str, Any], now: int, ready_count: int) -> list[int]:
 
 
 def _dispatch(workload: dict[str, Any], genome: list[list[Any]] | None,
-              baseline_name: str | None) -> dict[str, Any]:
+              baseline_name: str | None, meter: _ExecutionMeter | None = None,
+              phase: str = "training") -> dict[str, Any]:
     clean = validate_workload(workload)
     pending = {j["id"]: j for j in clean["jobs"]}
     now = 0
@@ -361,7 +407,8 @@ def _dispatch(workload: dict[str, Any], genome: list[list[Any]] | None,
         scores: dict[str, int] = {}
         if genome is not None:
             for job in ready:
-                score, steps = execute(genome, _features(job, now, len(ready)))
+                with _meter_phase(meter, phase):
+                    score, steps = execute(genome, _features(job, now, len(ready)))
                 scores[job["id"]] = score
                 vm_steps += steps
             chosen = min(ready, key=lambda job: (-scores[job["id"]], job["id"]))
@@ -483,6 +530,12 @@ def _probes() -> list[list[int]]:
     return load_json(ROOT / "examples" / "probes.json")
 
 
+def _signature_from_scores(scores: Sequence[int]) -> tuple[str, str]:
+    signature = "".join("-" if a < b else "+" if a > b else "0"
+                        for a, b in zip(scores, scores[1:]))
+    return signature, hashlib.sha256(signature.encode("ascii")).hexdigest()
+
+
 def species_signature(genome: Any, probes: Sequence[Sequence[int]] | None = None
                       ) -> tuple[str, str]:
     program = validate_genome(genome)
@@ -490,9 +543,7 @@ def species_signature(genome: Any, probes: Sequence[Sequence[int]] | None = None
     if len(samples) != 12 or any(len(row) != 8 for row in samples):
         raise LabError("species probes must be twelve eight-feature vectors")
     scores = [execute(program, row)[0] for row in samples]
-    signature = "".join("-" if a < b else "+" if a > b else "0"
-                        for a, b in zip(scores, scores[1:]))
-    return signature, hashlib.sha256(signature.encode("ascii")).hexdigest()
+    return _signature_from_scores(scores)
 
 
 def _priority_key(individual: dict[str, Any], priority: str) -> tuple[Any, ...]:
@@ -584,15 +635,19 @@ def _child(first: dict[str, Any], order: list[dict[str, Any]], rng: Stream,
             "effective_operator": effective, "crossover": crossover}
 
 
-def _evaluate_genome(genome: list[list[Any]], workloads: Sequence[dict[str, Any]]
-                     ) -> tuple[list[int], int]:
-    flow = tardiness = steps = 0
+def _evaluate_genome(genome: list[list[Any]], workloads: Sequence[dict[str, Any]],
+                     meter: _ExecutionMeter | None = None
+                     ) -> tuple[list[int], int, int, int, int]:
+    flow = tardiness = steps = decisions = candidate_evaluations = 0
     for workload in workloads:
-        result = dispatch(workload, genome)
+        result = _dispatch(workload, genome, None, meter, "training")
         flow += result["flow"]
         tardiness += result["tardiness"]
         steps += result["vm_steps"] or 0
-    return [flow, tardiness, steps, len(genome)], steps
+        decisions += result["decisions"]
+        candidate_evaluations += result["evaluations"]
+    return ([flow, tardiness, steps, len(genome)], steps, len(workloads),
+            decisions, candidate_evaluations)
 
 
 def _phase_index(generation: int, phases: Sequence[dict[str, Any]]) -> int:
@@ -604,18 +659,50 @@ def _phase_index(generation: int, phases: Sequence[dict[str, Any]]) -> int:
     raise LabError("generation does not belong to a phase")
 
 
+def _candidate_evaluation_bound(workloads: Sequence[dict[str, Any]]) -> int:
+    return sum(len(workload["jobs"]) * (len(workload["jobs"]) + 1) // 2
+               for workload in workloads)
+
+
+def _work_bound_details(dataset: dict[str, Any], config: dict[str, Any]) -> dict[str, int]:
+    environments = {environment["id"]: environment
+                    for environment in dataset["environments"]}
+    population = config["population"]
+    training_candidate_bound = 0
+    for phase in config["phases"]:
+        environment = environments[phase["environment"]]
+        training_candidate_bound += (
+            phase["generations"] * population
+            * _candidate_evaluation_bound(environment["train"]))
+    probe_calls = config["generations"] * population * 12
+    validation_candidate_bound = sum(
+        population * _candidate_evaluation_bound(
+            environments[phase["environment"]]["validation"])
+        for phase in config["phases"])
+    held_out_candidate_bound = (
+        len(config["phases"])
+        * sum(_candidate_evaluation_bound(environment["test"])
+              for environment in dataset["environments"]))
+    training_steps = training_candidate_bound * 24
+    probe_steps = probe_calls * 24
+    validation_steps = validation_candidate_bound * 24
+    held_out_steps = held_out_candidate_bound * 24
+    return {
+        "training_candidate_evaluation_bound": training_candidate_bound,
+        "training_vm_step_bound": training_steps,
+        "probe_call_bound": probe_calls,
+        "probe_vm_step_bound": probe_steps,
+        "validation_candidate_evaluation_bound": validation_candidate_bound,
+        "validation_vm_step_bound": validation_steps,
+        "held_out_candidate_evaluation_bound": held_out_candidate_bound,
+        "held_out_vm_step_bound": held_out_steps,
+        "total_vm_step_bound": (training_steps + probe_steps
+                                + validation_steps + held_out_steps),
+    }
+
+
 def _work_bound(dataset: dict[str, Any], config: dict[str, Any]) -> int:
-    workload_jobs = [w for env in dataset["environments"] for w in env["train"]]
-    candidate_calls = sum(len(w["jobs"]) * (len(w["jobs"]) + 1) // 2
-                          for w in workload_jobs)
-    n = config["population"]
-    total = config["generations"] * n * (candidate_calls + 12) * 24
-    phase_ends = len(config["phases"])
-    validation_workloads = sum(len(e["validation"]) for e in dataset["environments"])
-    total += phase_ends * n * validation_workloads * 32 * 24
-    test_workloads = sum(len(e["test"]) for e in dataset["environments"])
-    total += phase_ends * test_workloads * 32 * 24
-    return total
+    return _work_bound_details(dataset, config)["total_vm_step_bound"]
 
 
 def _check_bound(dataset: dict[str, Any], config: dict[str, Any]) -> int:
@@ -627,11 +714,14 @@ def _check_bound(dataset: dict[str, Any], config: dict[str, Any]) -> int:
 
 
 def _run_arm(dataset: dict[str, Any], config: dict[str, Any], arm: str,
-             defer_heldout: bool = True) -> dict[str, Any]:
+             defer_heldout: bool = True,
+             meter: _ExecutionMeter | None = None) -> dict[str, Any]:
     if arm not in ("evolve", "random", "frozen"):
         raise LabError(f"unknown arm: {arm}")
     config = validate_config(config, [e["id"] for e in dataset["environments"]])
     _check_bound(dataset, config)
+    if meter is None:
+        meter = _ExecutionMeter(config["max_vm_steps"])
     population = _initial_population(config["seed"], config["population"])
     births = [{"id": p["id"], "parents": [], "genome": p["genome"],
                "digest": p["digest"], "born_generation": 0, "operator": "init",
@@ -643,6 +733,13 @@ def _run_arm(dataset: dict[str, Any], config: dict[str, Any], arm: str,
     phase_champions = []
     total_steps = 0
     train_candidate_evaluations = 0
+    train_candidate_evaluation_bound = 0
+    train_genome_workload_evaluations = 0
+    train_decisions = 0
+    validation_genome_workload_evaluations = 0
+    validation_candidate_evaluations = 0
+    validation_candidate_evaluation_bound = 0
+    validation_decisions = 0
     species_previous: set[str] = set()
     generation_offset = 0
     last_phase_validation: dict[int, list[dict[str, Any]]] = {}
@@ -654,23 +751,36 @@ def _run_arm(dataset: dict[str, Any], config: dict[str, Any], arm: str,
             scored = []
             generation_train_steps = 0
             generation_probe_steps = 0
+            generation_candidate_evaluations = 0
+            generation_genome_workload_evaluations = 0
+            generation_decisions = 0
+            generation_candidate_evaluation_bound = 0
             for organism in population:
-                objectives, steps = _evaluate_genome(organism["genome"], train)
+                (objectives, steps, workload_evaluations, decisions,
+                 candidate_evaluations) = _evaluate_genome(
+                    organism["genome"], train, meter)
                 generation_train_steps += steps
-                train_candidate_evaluations += sum(len(w["jobs"]) *
-                                                   (len(w["jobs"]) + 1) // 2
-                                                   for w in train)
-                signature, species = species_signature(organism["genome"])
+                generation_candidate_evaluations += candidate_evaluations
+                generation_genome_workload_evaluations += workload_evaluations
+                generation_decisions += decisions
+                generation_candidate_evaluation_bound += _candidate_evaluation_bound(train)
+                probe_scores = []
+                for probe in _probes():
+                    with _meter_phase(meter, "probes"):
+                        score, steps = execute(organism["genome"], probe)
+                    probe_scores.append(score)
+                    generation_probe_steps += steps
+                signature, species = _signature_from_scores(probe_scores)
                 scored.append({**organism, "objectives": objectives,
                                "signature": signature, "species": species})
             fronts = _rank_population(scored, phase["priority"])
             diversity_order = _species_diverse_order(fronts)
-            for item in scored:
-                for probe in _probes():
-                    _, steps = execute(item["genome"], probe)
-                    generation_probe_steps += steps
             generation_steps = generation_train_steps + generation_probe_steps
             total_steps += generation_steps
+            train_candidate_evaluations += generation_candidate_evaluations
+            train_candidate_evaluation_bound += generation_candidate_evaluation_bound
+            train_genome_workload_evaluations += generation_genome_workload_evaluations
+            train_decisions += generation_decisions
             species_counts: dict[str, int] = {}
             for item in scored:
                 species_counts[item["species"]] = species_counts.get(item["species"], 0) + 1
@@ -699,20 +809,39 @@ def _run_arm(dataset: dict[str, Any], config: dict[str, Any], arm: str,
                 "vm_steps": generation_steps, "cumulative_vm_steps": total_steps,
                 "train_vm_steps": generation_train_steps,
                 "probe_vm_steps": generation_probe_steps,
+                "train_genome_workload_evaluations": generation_genome_workload_evaluations,
+                "train_decisions": generation_decisions,
+                "train_candidate_evaluations": generation_candidate_evaluations,
+                "train_candidate_evaluation_bound": generation_candidate_evaluation_bound,
+                "probe_vm_calls": len(population) * 12,
                 "validation_vm_steps": 0,
+                "validation_genome_workload_evaluations": 0,
+                "validation_decisions": 0,
+                "validation_candidate_evaluations": 0,
+                "validation_candidate_evaluation_bound": 0,
             }
             generations.append(generation_record)
             is_phase_end = local_index == phase["generations"] - 1
             if is_phase_end:
                 validation_individuals = []
                 phase_validation_steps = 0
+                phase_validation_workload_evaluations = 0
+                phase_validation_decisions = 0
+                phase_validation_candidate_evaluations = 0
+                phase_validation_candidate_evaluation_bound = 0
                 for organism in scored:
                     val_flow = val_tardiness = val_steps = 0
                     for workload in env["validation"]:
-                        result = dispatch(workload, organism["genome"])
+                        result = _dispatch(workload, organism["genome"], None,
+                                            meter, "validation")
                         val_flow += result["flow"]
                         val_tardiness += result["tardiness"]
                         val_steps += result["vm_steps"] or 0
+                        phase_validation_workload_evaluations += 1
+                        phase_validation_decisions += result["decisions"]
+                        phase_validation_candidate_evaluations += result["evaluations"]
+                        phase_validation_candidate_evaluation_bound += (
+                            len(workload["jobs"]) * (len(workload["jobs"]) + 1) // 2)
                     total_steps += val_steps
                     phase_validation_steps += val_steps
                     validation_individuals.append({
@@ -733,7 +862,19 @@ def _run_arm(dataset: dict[str, Any], config: dict[str, Any], arm: str,
                     "validation": {k: champion[k] for k in ("flow", "tardiness", "vm_steps", "size")},
                 })
                 generation_record["validation_vm_steps"] = phase_validation_steps
+                generation_record["validation_genome_workload_evaluations"] = (
+                    phase_validation_workload_evaluations)
+                generation_record["validation_decisions"] = phase_validation_decisions
+                generation_record["validation_candidate_evaluations"] = (
+                    phase_validation_candidate_evaluations)
+                generation_record["validation_candidate_evaluation_bound"] = (
+                    phase_validation_candidate_evaluation_bound)
                 generation_record["cumulative_vm_steps"] = total_steps
+                validation_genome_workload_evaluations += phase_validation_workload_evaluations
+                validation_decisions += phase_validation_decisions
+                validation_candidate_evaluations += phase_validation_candidate_evaluations
+                validation_candidate_evaluation_bound += (
+                    phase_validation_candidate_evaluation_bound)
                 last_phase_validation[phase_number] = validation_individuals
             if generation < config["generations"] - 1:
                 if arm == "evolve":
@@ -774,20 +915,33 @@ def _run_arm(dataset: dict[str, Any], config: dict[str, Any], arm: str,
         "births": births, "generations": generations,
         "validation": validation_records, "phase_champions": phase_champions,
         "held_out": [], "baselines": {}, "train_candidate_evaluations": train_candidate_evaluations,
-        "total_vm_steps": total_steps, "limits": {"max_vm_steps": config["max_vm_steps"],
-                                                     "preflight_bound": _work_bound(dataset, config)},
+        "train_candidate_evaluation_bound": train_candidate_evaluation_bound,
+        "train_genome_workload_evaluations": train_genome_workload_evaluations,
+        "train_decisions": train_decisions,
+        "validation_genome_workload_evaluations": validation_genome_workload_evaluations,
+        "validation_decisions": validation_decisions,
+        "validation_candidate_evaluations": validation_candidate_evaluations,
+        "validation_candidate_evaluation_bound": validation_candidate_evaluation_bound,
+        "held_out_genome_workload_evaluations": 0,
+        "held_out_decisions": 0,
+        "held_out_candidate_evaluations": 0,
+        "held_out_candidate_evaluation_bound": 0,
+        "total_vm_steps": meter.total_steps,
+        "vm_steps_by_phase": dict(sorted(meter.steps_by_phase.items())),
+        "vm_calls_by_phase": dict(sorted(meter.calls_by_phase.items())),
+        "limits": {"max_vm_steps": config["max_vm_steps"],
+                   **_work_bound_details(dataset, config)},
         "train_vm_steps": sum(g["train_vm_steps"] for g in generations),
         "probe_vm_steps": sum(g["probe_vm_steps"] for g in generations),
+        "probe_vm_calls": sum(g["probe_vm_calls"] for g in generations),
         "validation_vm_steps": sum(item["vm_steps"] for item in validation_records),
         "held_out_vm_steps": 0,
     }
     if not defer_heldout:
-        report["held_out"] = _evaluate_champions(dataset, phase_champions)
+        report["held_out"] = _evaluate_champions(dataset, phase_champions, meter)
         report["baselines"] = _baseline_reports(dataset)
-        report["total_vm_steps"] += sum(
-            item["result"]["vm_steps"] or 0 for item in report["held_out"])
-        report["held_out_vm_steps"] = sum(
-            item["result"]["vm_steps"] or 0 for item in report["held_out"])
+        _set_held_out_counters(report)
+        _update_meter_report(report, meter)
     if len(canonical_bytes(report)) + 1 > MAX_REPORT:
         raise LabError("report exceeds 16 MiB limit")
     return report
@@ -819,7 +973,8 @@ def _validation_key(item: dict[str, Any], priority: str) -> tuple[Any, ...]:
 
 
 def _evaluate_champions(dataset: dict[str, Any],
-                        champions: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+                        champions: Sequence[dict[str, Any]],
+                        meter: _ExecutionMeter | None = None) -> list[dict[str, Any]]:
     results = []
     for champion in champions:
         for env in dataset["environments"]:
@@ -827,8 +982,26 @@ def _evaluate_champions(dataset: dict[str, Any],
                 results.append({"phase": champion["phase"], "champion_id": champion["id"],
                                 "digest": champion["digest"], "environment": env["id"],
                                 "workload": workload["id"],
-                                "result": dispatch(workload, champion["genome"])})
+                                "result": _dispatch(workload, champion["genome"], None,
+                                                    meter, "held_out")})
     return results
+
+
+def _set_held_out_counters(report: dict[str, Any]) -> None:
+    results = [record["result"] for record in report["held_out"]]
+    report["held_out_genome_workload_evaluations"] = len(results)
+    report["held_out_decisions"] = sum(result["decisions"] for result in results)
+    report["held_out_candidate_evaluations"] = sum(
+        result["evaluations"] for result in results)
+    report["held_out_candidate_evaluation_bound"] = sum(
+        result["decisions"] * (result["decisions"] + 1) // 2 for result in results)
+    report["held_out_vm_steps"] = sum(result["vm_steps"] or 0 for result in results)
+
+
+def _update_meter_report(report: dict[str, Any], meter: _ExecutionMeter) -> None:
+    report["total_vm_steps"] = meter.total_steps
+    report["vm_steps_by_phase"] = dict(sorted(meter.steps_by_phase.items()))
+    report["vm_calls_by_phase"] = dict(sorted(meter.calls_by_phase.items()))
 
 
 def _baseline_reports(dataset: dict[str, Any]) -> dict[str, Any]:
@@ -848,13 +1021,12 @@ def _baseline_reports(dataset: dict[str, Any]) -> dict[str, Any]:
 def evolve(dataset: Any, config: Any, arm: str = "evolve") -> dict[str, Any]:
     data = validate_dataset(dataset)
     clean_config = validate_config(config, [e["id"] for e in data["environments"]])
-    report = _run_arm(data, clean_config, arm, defer_heldout=True)
-    report["held_out"] = _evaluate_champions(data, report["phase_champions"])
+    meter = _ExecutionMeter(clean_config["max_vm_steps"])
+    report = _run_arm(data, clean_config, arm, defer_heldout=True, meter=meter)
+    report["held_out"] = _evaluate_champions(data, report["phase_champions"], meter)
     report["baselines"] = _baseline_reports(data)
-    report["total_vm_steps"] += sum(item["result"]["vm_steps"] or 0
-                                    for item in report["held_out"])
-    report["held_out_vm_steps"] = sum(item["result"]["vm_steps"] or 0
-                                      for item in report["held_out"])
+    _set_held_out_counters(report)
+    _update_meter_report(report, meter)
     if len(canonical_bytes(report)) + 1 > MAX_REPORT:
         raise LabError("run report exceeds 16 MiB limit")
     return report
@@ -872,19 +1044,24 @@ def experiment(dataset: Any, config: Any, seeds: Sequence[int]) -> dict[str, Any
     total_bound = per_run_bound * len(clean_seeds) * 3
     if total_bound > 100_000_000:
         raise LabError(f"experiment preflight bound {total_bound} exceeds 100000000 steps")
+    aggregate_meter = _ExecutionMeter(100_000_000)
     runs = []
+    meters = []
     for seed in clean_seeds:
         config_for_seed = dict(base_config, seed=seed)
         for arm in ("evolve", "random", "frozen"):
-            runs.append(_run_arm(data, config_for_seed, arm, defer_heldout=True))
+            meter = _ExecutionMeter(config_for_seed["max_vm_steps"], aggregate_meter)
+            runs.append(_run_arm(data, config_for_seed, arm, defer_heldout=True,
+                                 meter=meter))
+            meters.append(meter)
     # Held-out work begins only after every arm/seed has completed training and validation.
-    for run in runs:
-        run["held_out"] = _evaluate_champions(data, run["phase_champions"])
+    for run, meter in zip(runs, meters):
+        run["held_out"] = _evaluate_champions(data, run["phase_champions"], meter)
         run["baselines"] = _baseline_reports(data)
-        run["total_vm_steps"] += sum(item["result"]["vm_steps"] or 0
-                                     for item in run["held_out"])
-        run["held_out_vm_steps"] = sum(item["result"]["vm_steps"] or 0
-                                       for item in run["held_out"])
+        _set_held_out_counters(run)
+        _update_meter_report(run, meter)
+        if len(canonical_bytes(run)) + 1 > MAX_REPORT:
+            raise LabError("run report exceeds 16 MiB limit")
     report = {
         "schema_version": 1, "mode": "experiment",
         "dataset_digest": canonical_digest(data), "config_digest": canonical_digest(base_config),
@@ -893,9 +1070,23 @@ def experiment(dataset: Any, config: Any, seeds: Sequence[int]) -> dict[str, Any
         "environments": [e["id"] for e in data["environments"]],
         "paired": _paired_results(runs, clean_seeds),
         "paired_summary": _paired_summary(_paired_results(runs, clean_seeds)),
-        "total_vm_steps": sum(run["total_vm_steps"] for run in runs),
+        "total_vm_steps": aggregate_meter.total_steps,
         "limits": {"aggregate_preflight_bound": total_bound, "aggregate_cap": 100_000_000},
+        "vm_steps_by_phase": dict(sorted(aggregate_meter.steps_by_phase.items())),
+        "vm_calls_by_phase": dict(sorted(aggregate_meter.calls_by_phase.items())),
     }
+    aggregate_counters = (
+        "train_genome_workload_evaluations", "train_decisions",
+        "train_candidate_evaluations", "train_candidate_evaluation_bound",
+        "validation_genome_workload_evaluations", "validation_decisions",
+        "validation_candidate_evaluations", "validation_candidate_evaluation_bound",
+        "held_out_genome_workload_evaluations", "held_out_decisions",
+        "held_out_candidate_evaluations", "held_out_candidate_evaluation_bound",
+        "train_vm_steps", "probe_vm_calls", "probe_vm_steps",
+        "validation_vm_steps", "held_out_vm_steps",
+    )
+    report.update({field: sum(run[field] for run in runs)
+                   for field in aggregate_counters})
     if len(canonical_bytes(report)) + 1 > MAX_REPORT:
         raise LabError("experiment report exceeds 16 MiB limit")
     return report

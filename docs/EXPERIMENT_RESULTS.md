@@ -1,92 +1,139 @@
-# Predeclared experiment results
+# Corrected predeclared experiment reproduction
 
-Executed both immutable plans (`fixed` and `shift`) on the unchanged dataset,
-in seed order **11, 23, 47, 89, 684**, with `evolve`, `random`, and `frozen`
-arms. All **30/30** runs completed; no seeds/runs were dropped. Held-out
-comparisons started after every arm's training and phase validation. The
-machine-readable `experiment-results.json` contains dataset/config digests,
-every per-seed arm's train/probe/validation/held-out VM steps and evaluation
-counts, phase champions and their held-out metrics on every environment,
-final-phase per-seed/environment comparisons with all native baselines, and
-exact median deltas plus wins/ties/losses.
+The immutable `fixed.json`, `shift.json`, dataset, and seed list
+**11, 23, 47, 89, 684** were run unchanged after correcting execution and
+accounting. All **30/30** plan/seed/arm runs completed. Held-out scoring began
+only after all 30 runs completed training and phase validation. The compact
+`experiment-results.json` records every run, phase champion, per-phase and
+per-environment held-out outcome, all five native baselines, paired deltas,
+exact median fractions, VM execution categories, observed evaluations, and
+preflight bounds. The historical experiment is preserved in Git history at
+`01c6180d883ed0f12cc645d7492a76a02ba8881f`; its counts are not presented as
+newly reproduced evidence.
 
-The fixed experiment used 821,628 aggregate actual VM steps against a
-31,898,880 conservative preflight bound; shift used 1,121,829 against
-34,318,080. Each run evaluated 27,648 training candidate-genome decisions,
-identical across the three arms for a matched seed/config; VM steps varied.
-Combined experiment execution and result summarization took 6.668 seconds in
-the recorded environment. No outcomes were filtered. Test workloads are
-synthetic fixtures; these runs do not establish external validity or
-statistical significance.
+## Aggregate corrected evidence
 
-## Final-phase held-out outcomes
+| Plan | Runs | Elapsed seconds | Actual VM steps | Conservative bound | Training workload evaluations | Training decisions | Actual training score calls / bound |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| fixed | 15 | 3.088 | 821,628 | 11,314,080 | 11,520 | 92,160 | 203,809 / 414,720 |
+| shift | 15 | 3.782 | 1,121,829 | 12,376,800 | 11,520 | 92,160 | 270,784 / 414,720 |
 
-Flow and tardiness are sums across all three environments' test workloads for
-each run's **final-phase validation-selected champion**. The full breakdown
-for every environment and each phase champion is in the JSON file.
+Budgets are matched by genome-workload evaluations: 768 per run (16 organisms
+× 12 generations × four active-environment training workloads). The measured
+score-call totals are not matched and depend on release times and dispatch
+order. There are 6,144 training decisions per run. These figures are distinct
+from VM instructions and conservative score-call bounds.
 
-| Plan | Seed | Arm | Candidate evaluations | Train steps | Probe steps | Validation steps | Held-out steps | Total steps | Held-out flow | Held-out tardiness |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| fixed | 11 | evolve | 27,648 | 23,887 | 4,044 | 674 | 208 | 28,813 | 6,370 | 2,209 |
-| fixed | 11 | random | 27,648 | 60,570 | 10,212 | 2,566 | 888 | 74,236 | 7,567 | 3,057 |
-| fixed | 11 | frozen | 27,648 | 52,104 | 8,784 | 2,120 | 208 | 63,216 | 6,370 | 2,209 |
-| fixed | 23 | evolve | 27,648 | 27,066 | 4,632 | 756 | 208 | 32,662 | 6,370 | 2,209 |
-| fixed | 23 | random | 27,648 | 59,760 | 10,032 | 2,233 | 1,065 | 73,090 | 6,815 | 2,403 |
-| fixed | 23 | frozen | 27,648 | 49,356 | 8,352 | 2,018 | 208 | 59,934 | 6,370 | 2,209 |
-| fixed | 47 | evolve | 27,648 | 21,911 | 3,720 | 674 | 208 | 26,513 | 6,370 | 2,209 |
-| fixed | 47 | random | 27,648 | 58,729 | 9,888 | 2,485 | 220 | 71,322 | 7,349 | 2,714 |
-| fixed | 47 | frozen | 27,648 | 45,096 | 7,632 | 1,843 | 208 | 54,779 | 6,370 | 2,209 |
-| fixed | 89 | evolve | 27,648 | 25,620 | 4,368 | 922 | 208 | 31,118 | 6,370 | 2,209 |
-| fixed | 89 | random | 27,648 | 62,052 | 10,428 | 2,590 | 220 | 75,290 | 7,349 | 2,714 |
-| fixed | 89 | frozen | 27,648 | 45,948 | 7,776 | 1,878 | 208 | 55,810 | 6,370 | 2,209 |
-| fixed | 684 | evolve | 27,648 | 26,427 | 4,488 | 731 | 209 | 31,855 | 5,647 | 1,752 |
-| fixed | 684 | random | 27,648 | 61,247 | 10,272 | 2,800 | 1,344 | 75,663 | 7,434 | 2,931 |
-| fixed | 684 | frozen | 27,648 | 55,512 | 9,360 | 2,247 | 208 | 67,327 | 6,370 | 2,209 |
-| shift | 11 | evolve | 27,648 | 30,540 | 4,188 | 2,889 | 638 | 38,255 | 7,567 | 3,057 |
-| shift | 11 | random | 27,648 | 80,665 | 10,212 | 9,635 | 2,613 | 103,125 | 7,567 | 3,057 |
-| shift | 11 | frozen | 27,648 | 68,980 | 8,784 | 8,075 | 631 | 86,470 | 6,370 | 2,209 |
-| shift | 23 | evolve | 27,648 | 33,190 | 4,368 | 3,414 | 624 | 41,596 | 6,370 | 2,209 |
-| shift | 23 | random | 27,648 | 79,679 | 10,032 | 9,132 | 2,161 | 101,004 | 6,815 | 2,403 |
-| shift | 23 | frozen | 27,648 | 65,608 | 8,352 | 7,652 | 631 | 82,243 | 6,370 | 2,209 |
-| shift | 47 | evolve | 27,648 | 26,884 | 3,588 | 2,508 | 631 | 33,611 | 6,370 | 2,209 |
-| shift | 47 | random | 27,648 | 77,088 | 9,888 | 9,129 | 3,116 | 99,221 | 7,717 | 3,085 |
-| shift | 47 | frozen | 27,648 | 59,948 | 7,632 | 6,992 | 631 | 75,203 | 6,370 | 2,209 |
-| shift | 89 | evolve | 27,648 | 33,082 | 4,344 | 3,746 | 867 | 42,039 | 6,370 | 2,209 |
-| shift | 89 | random | 27,648 | 82,420 | 10,428 | 10,180 | 1,560 | 104,588 | 7,717 | 3,085 |
-| shift | 89 | frozen | 27,648 | 61,080 | 7,776 | 7,124 | 631 | 76,611 | 6,370 | 2,209 |
-| shift | 684 | evolve | 27,648 | 34,163 | 4,596 | 3,225 | 627 | 42,611 | 5,647 | 1,752 |
-| shift | 684 | random | 27,648 | 80,509 | 10,272 | 10,628 | 1,560 | 102,969 | 7,717 | 3,085 |
-| shift | 684 | frozen | 27,648 | 73,692 | 9,360 | 8,600 | 631 | 92,283 | 6,370 | 2,209 |
+| Plan | Training VM steps | Probe calls / steps | Validation workload evaluations / actual score calls / bound | Held-out workload evaluations / actual score calls / bound |
+|---|---:|---:|---:|---:|
+| fixed | 675,285 | 34,560 / 113,988 | 480 / 8,194 / 17,280 | 135 / 3,180 / 4,860 |
+| shift | 887,528 | 34,560 / 113,820 | 1,440 / 31,578 / 51,840 | 405 / 9,625 / 14,580 |
+
+Each individual run has a training score-call bound of 27,648. This is the
+maximum 36 calls per eight-job workload, across 16 organisms, 12 generations
+and four workloads; it is **not** an observed count. Native baselines execute
+no VM and are excluded from VM totals. Per-run resource detail and all
+generation/phase records are in the machine-readable results.
+
+The corrected eight-job candidate bound is 36, not 32; for 32 jobs it is 528.
+The corrected preflight is phase-aware and sums active training, twelve probes
+per organism-generation, one full-population validation at each phase end,
+and each phase champion's test set across every environment. The previous
+reported bounds (31,898,880 fixed; 34,318,080 shift) were historical estimates
+that did not use this accounting. Correct bounds are lower overall because
+training is charged only to the active phase environment instead of all
+environments in every generation; validation and held-out are now bounded
+using their actual workload sizes. The previous report's 27,648
+"candidate-genome decisions" was a theoretical training bound mislabeled as
+an observed count. This reproduction separates that bound from measured
+score calls, genome-workload evaluations, and scheduling decisions.
+
+The source audit also found a duplicate behavioral-probe execution path.
+Corrected runs execute twelve scored probes per organism-generation and meter
+those instructions once. Earlier totals were not independently observed at
+the VM-call boundary. Historical reports counted the explicit probe pass but
+missed a second identical pass inside `species_signature()`: static
+reconstruction from the deterministic genomes gives 113,988 additional
+instructions for fixed and 113,820 for shift. Thus their reported
+821,628/1,121,829 totals understated actual prior execution as
+935,616/1,235,649. The corrected implementation removes that pass; the
+corrected 821,628/1,121,829 totals above are now observed at the VM execution
+boundary and independently checked by test instrumentation.
+
+## Per-run observed counters
+
+`Workloads` is actual genome-workload evaluations; `calls/bound` is actual
+ready-job candidate-score calls and the conservative bound. Each run has the
+same workload count and decision count within its plan; run-specific score
+calls are allowed to differ.
+
+| Plan | Seed | Arm | Workloads | Training calls / bound | Train steps | Probe steps | Validation steps | Held-out steps | Total steps |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| fixed | 11 | evolve | 768 | 13,557 / 27,648 | 23,887 | 4,044 | 674 | 208 | 28,813 |
+| fixed | 11 | random | 768 | 13,650 / 27,648 | 60,570 | 10,212 | 2,566 | 888 | 74,236 |
+| fixed | 11 | frozen | 768 | 13,608 / 27,648 | 52,104 | 8,784 | 2,120 | 208 | 63,216 |
+| fixed | 23 | evolve | 768 | 13,418 / 27,648 | 27,066 | 4,632 | 756 | 208 | 32,662 |
+| fixed | 23 | random | 768 | 13,688 / 27,648 | 59,760 | 10,032 | 2,233 | 1,065 | 73,090 |
+| fixed | 23 | frozen | 768 | 13,572 / 27,648 | 49,356 | 8,352 | 2,018 | 208 | 59,934 |
+| fixed | 47 | evolve | 768 | 13,564 / 27,648 | 21,911 | 3,720 | 674 | 208 | 26,513 |
+| fixed | 47 | random | 768 | 13,664 / 27,648 | 58,729 | 9,888 | 2,485 | 220 | 71,322 |
+| fixed | 47 | frozen | 768 | 13,572 / 27,648 | 45,096 | 7,632 | 1,843 | 208 | 54,779 |
+| fixed | 89 | evolve | 768 | 13,502 / 27,648 | 25,620 | 4,368 | 922 | 208 | 31,118 |
+| fixed | 89 | random | 768 | 13,687 / 27,648 | 62,052 | 10,428 | 2,590 | 220 | 75,290 |
+| fixed | 89 | frozen | 768 | 13,572 / 27,648 | 45,948 | 7,776 | 1,878 | 208 | 55,810 |
+| fixed | 684 | evolve | 768 | 13,455 / 27,648 | 26,427 | 4,488 | 731 | 209 | 31,855 |
+| fixed | 684 | random | 768 | 13,704 / 27,648 | 61,247 | 10,272 | 2,800 | 1,344 | 75,663 |
+| fixed | 684 | frozen | 768 | 13,596 / 27,648 | 55,512 | 9,360 | 2,247 | 208 | 67,327 |
+| shift | 11 | evolve | 768 | 17,996 / 27,648 | 30,540 | 4,188 | 2,889 | 638 | 38,255 |
+| shift | 11 | random | 768 | 18,104 / 27,648 | 80,665 | 10,212 | 9,635 | 2,613 | 103,125 |
+| shift | 11 | frozen | 768 | 18,068 / 27,648 | 68,980 | 8,784 | 8,075 | 631 | 86,470 |
+| shift | 23 | evolve | 768 | 17,941 / 27,648 | 33,190 | 4,368 | 3,414 | 624 | 41,596 |
+| shift | 23 | random | 768 | 18,119 / 27,648 | 79,679 | 10,032 | 9,132 | 2,161 | 101,004 |
+| shift | 23 | frozen | 768 | 18,064 / 27,648 | 65,608 | 8,352 | 7,652 | 631 | 82,243 |
+| shift | 47 | evolve | 768 | 17,985 / 27,648 | 26,884 | 3,588 | 2,508 | 631 | 33,611 |
+| shift | 47 | random | 768 | 18,115 / 27,648 | 77,088 | 9,888 | 9,129 | 3,116 | 99,221 |
+| shift | 47 | frozen | 768 | 18,064 / 27,648 | 59,948 | 7,632 | 6,992 | 631 | 75,203 |
+| shift | 89 | evolve | 768 | 17,985 / 27,648 | 33,082 | 4,344 | 3,746 | 867 | 42,039 |
+| shift | 89 | random | 768 | 18,128 / 27,648 | 82,420 | 10,428 | 10,180 | 1,560 | 104,588 |
+| shift | 89 | frozen | 768 | 18,064 / 27,648 | 61,080 | 7,776 | 7,124 | 631 | 76,611 |
+| shift | 684 | evolve | 768 | 17,945 / 27,648 | 34,163 | 4,596 | 3,225 | 627 | 42,611 |
+| shift | 684 | random | 768 | 18,122 / 27,648 | 80,509 | 10,272 | 10,628 | 1,560 | 102,969 |
+| shift | 684 | frozen | 768 | 18,084 / 27,648 | 73,692 | 9,360 | 8,600 | 631 | 92,283 |
 
 ## Paired held-out outcomes
 
-Each comparison aggregates one seed's held-out workloads per environment;
-there are 15 paired observations (five seeds × three environments) per row.
-Delta is evolved minus the named comparator, so negative is an evolved win.
-Medians are exact (the denominator is one here). These are descriptive
-fixture outcomes, not significance tests.
+The JSON contains comparisons against random, frozen, and all five native
+baselines, separately for each seed and each of the three held-out
+environments. Negative evolved-minus-comparator deltas are wins. The table
+below summarizes the controls and WSPT; each cell is median delta
+(`wins/ties/losses`) across the five seeds in that environment.
 
-| Plan | Comparator | Flow median Δ | Flow W/T/L | Tardiness median Δ | Tardiness W/T/L |
-|---|---|---:|---:|---:|---:|
-| fixed | random | -380 | 14/0/1 | -350 | 12/0/3 |
-| fixed | frozen | 0 | 3/12/0 | 0 | 3/12/0 |
-| fixed | fifo | -405 | 15/0/0 | -371 | 10/0/5 |
-| fixed | spt | 0 | 3/12/0 | 0 | 3/12/0 |
-| fixed | edf | -101 | 11/0/4 | -65 | 10/0/5 |
-| fixed | wspt | 250 | 0/0/15 | 178 | 0/0/15 |
-| fixed | least-slack | -427 | 15/0/0 | -292 | 10/0/5 |
-| shift | random | -311 | 11/3/1 | -217 | 8/3/4 |
-| shift | frozen | 0 | 3/9/3 | 0 | 3/9/3 |
-| shift | fifo | -405 | 13/0/2 | -371 | 8/0/7 |
-| shift | spt | 0 | 3/9/3 | 0 | 3/9/3 |
-| shift | edf | -101 | 9/0/6 | -65 | 8/0/7 |
-| shift | wspt | 250 | 0/0/15 | 178 | 0/0/15 |
-| shift | least-slack | -427 | 14/0/1 | -292 | 9/0/6 |
+| Plan | Environment | Comparator | Flow Δ (W/T/L) | Tardiness Δ (W/T/L) |
+|---|---|---|---:|---:|
+| fixed | steady | random | -14 (4/0/1) | 265 (2/0/3) |
+| fixed | steady | frozen | 0 (1/4/0) | 0 (1/4/0) |
+| fixed | steady | WSPT | 466 (0/0/5) | 304 (0/0/5) |
+| fixed | burst | random | -560 (5/0/0) | -399 (5/0/0) |
+| fixed | burst | frozen | 0 (1/4/0) | 0 (1/4/0) |
+| fixed | burst | WSPT | 250 (0/0/5) | 161 (0/0/5) |
+| fixed | urgent | random | -380 (5/0/0) | -371 (5/0/0) |
+| fixed | urgent | frozen | 0 (1/4/0) | 0 (1/4/0) |
+| fixed | urgent | WSPT | 172 (0/0/5) | 178 (0/0/5) |
+| shift | steady | random | -14 (3/1/1) | 265 (0/1/4) |
+| shift | steady | frozen | 0 (1/3/1) | 0 (1/3/1) |
+| shift | steady | WSPT | 466 (0/0/5) | 304 (0/0/5) |
+| shift | burst | random | -682 (4/1/0) | -524 (4/1/0) |
+| shift | burst | frozen | 0 (1/3/1) | 0 (1/3/1) |
+| shift | burst | WSPT | 250 (0/0/5) | 161 (0/0/5) |
+| shift | urgent | random | -651 (4/1/0) | -617 (4/1/0) |
+| shift | urgent | frozen | 0 (1/3/1) | 0 (1/3/1) |
+| shift | urgent | WSPT | 172 (0/0/5) | 178 (0/0/5) |
 
-The evolved champion equaled frozen on most fixed-plan comparisons and lost to
-WSPT on all 15 flow and tardiness comparisons in both plans. It also lost
-individual comparisons to random, EDF, FIFO, least-slack, and/or SPT in the
-shifting plan. Outcomes are retained as observed; no universal or causal claim
-is made. The selected policies are deterministic and several seeds converge
-to the same validation champion, so results should not be read as evidence of
-robust adaptation.
+Evolution often matched frozen populations and beat random in burst/urgent,
+but did not outperform WSPT in any of the 30 environment/seed observations
+for either metric. Fixed-plan comparison to random in steady tardiness was
+mixed and losses to other native baselines remain in the full per-seed JSON.
+These are deterministic synthetic held-out fixtures, not independent
+real-world validation, a confirmatory trial, or evidence of general
+superiority. No significance tests or tuning based on these held-out results
+were performed.

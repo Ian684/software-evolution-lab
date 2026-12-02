@@ -61,8 +61,13 @@ The supported Python API is exported by `software_evolution_lab`:
 Report JSON is stable sorted-key UTF-8 with a final LF. Run reports contain
 dataset/config digests, births, generation records, phase-end validation,
 phase champions, held-out schedules, native baselines, resource counts, and
-limits. Experiment reports preserve every seed/arm and paired held-out
-flow/tardiness deltas, exact-rational medians, and win/tie/loss counts.
+limits. The reports distinguish actual genome-workload evaluations,
+completed scheduling decisions, ready-job candidate-score calls, and
+conservative candidate-call bounds. Candidate calls vary with arrivals and
+dispatch order; matched training budgets are genome-workload evaluations, not
+candidate calls or VM steps. Experiment reports preserve every seed/arm and
+paired held-out flow/tardiness deltas, exact-rational medians, and
+win/tie/loss counts.
 Generation CSV has one row per arm/seed/generation; it does not mix held-out
 rows into the generation schema. See `docs/REPORT_SCHEMA.md`.
 
@@ -75,14 +80,19 @@ discovery, or universal superiority. No p-values or significance claims are
 made. Native baseline execution time is not comparable to VM steps. Full
 predeclared outcomes and measured performance are in
 `docs/EXPERIMENT_RESULTS.md` and `docs/BENCHMARK.md`.
+Phase 2 accounting corrections and per-ID evidence status are documented in
+`docs/CORRECTION_REPORT.md` and `docs/ACCEPTANCE_MATRIX.md`.
 
 Inputs are strict UTF-8 JSON (optional BOM), at most 2 MiB, with duplicate
 keys, floats, oversized integers, invalid identifiers, unexpected keys,
-excessive nesting, and invalid schemas rejected. Experiment preflight uses a
-conservative VM-step bound and rejects over-cap work before starting. Reports
-are capped at 16 MiB. There are no external runtime dependencies, network
-services, native compilation, arbitrary Python evolution, multi-machine
-scheduling, persistent services, checkpoints, or empirical trace claims.
+excessive nesting, and invalid schemas rejected. Each organism's twelve
+behavioral probe scores are reused to derive its species signature and cost.
+Phase-aware preflight bounds training, probes, phase-end validation, and all
+phase-champion test evaluations; runtime meters enforce per-run and aggregate
+caps. Reports are capped at 16 MiB. There are no external runtime
+dependencies, network services, native compilation, arbitrary Python
+evolution, multi-machine scheduling, persistent services, checkpoints, or
+empirical trace claims.
 
 ## Verification
 
