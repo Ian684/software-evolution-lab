@@ -1,0 +1,3 @@
+﻿Software Evolution Lab 將排程策略編碼為有界可執行程式，在單機非搶占式排程中進行多目標演化，追蹤世代、族譜及行為物種。以相同訓練評估預算比較演化、隨機搜尋及凍結族群，並以合成留出資料和五種排程基準評估。30組實驗均完成，重現結果一致。
+
+Software Evolution Lab evolves bounded executable scheduling policies with multiple objectives, lineage tracking and behavioral species. It compares evolution, random search and frozen populations under matched training evaluation budgets. All 30 runs completed with reproducible results on held-out synthetic workloads.
