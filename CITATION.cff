@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software in research or projects, please cite it as below."
+title: "software-evolution-lab: Artificial-Life Lab for Evolving Executable Scheduling Policies"
+authors:
+  - alias: Ian684
+    name: "ian ka"
+version: "0.1.0"
+date-released: 2026-12-30
+license: MIT
+repository-code: "https://github.com/Ian684/software-evolution-lab"
+keywords:
+  - artificial-life
+  - evolutionary-computation
+  - scheduling
+  - python
